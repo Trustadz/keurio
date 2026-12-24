@@ -1,0 +1,155 @@
+import { z } from "zod";
+import { APP_ROLES, PROJECT_ROLES } from "@/modules/identity/public";
+import { PRODUCT_STATUSES } from "@/modules/products/public";
+import { PROJECT_WORKFLOWS } from "@/modules/projects/public";
+import { WISHLIST_PREFERENCES } from "@/modules/purchases/public";
+
+const optionalText = z.string().nullable().optional();
+const optionalMoney = z.string().nullable().optional();
+
+export const projectCaptureSchema = z.object({
+  title: z.string().min(1),
+  description: optionalText,
+  budgetAmount: optionalMoney,
+  budgetCurrency: optionalMoney,
+  blockerNote: optionalText,
+  shoppingIntent: optionalText,
+});
+
+export const productCaptureSchema = z.object({
+  projectTitle: optionalText,
+  productName: optionalText,
+  sourceUrl: optionalText,
+  targetAmount: optionalMoney,
+  targetCurrency: optionalMoney,
+});
+
+export const projectUpdateSchema = z.object({
+  title: z.string().optional(),
+  description: optionalText,
+  budgetAmount: optionalMoney,
+  budgetCurrency: optionalMoney,
+  blockerNote: optionalText,
+  shoppingIntent: optionalText,
+  reason: optionalText,
+});
+
+export const projectWorkflowSchema = z.object({
+  workflow: z.enum(PROJECT_WORKFLOWS),
+  reason: optionalText,
+});
+
+export const projectCompleteSchema = z.object({
+  reason: optionalText,
+});
+
+export const projectArchiveSchema = z.object({
+  archived: z.boolean(),
+  reason: optionalText,
+});
+
+export const projectReorderSchema = z.object({
+  targetProjectId: z.string().min(1),
+  position: z.enum(["before", "after"]),
+});
+
+export const projectGrantSchema = z.object({
+  userId: z.string().min(1),
+  role: z.enum(PROJECT_ROLES),
+  reason: optionalText,
+});
+
+export const projectRevokeSchema = z.object({
+  reason: optionalText,
+});
+
+export const productCreateSchema = z.object({
+  name: z.string().min(1),
+  brand: optionalText,
+  model: optionalText,
+  variant: optionalText,
+  description: optionalText,
+  sourceUrl: optionalText,
+  imageUrl: optionalText,
+  targetAmount: optionalMoney,
+  targetCurrency: optionalMoney,
+});
+
+export const productUpdateSchema = z.object({
+  name: z.string().optional(),
+  brand: optionalText,
+  model: optionalText,
+  variant: optionalText,
+  description: optionalText,
+  sourceUrl: optionalText,
+  imageUrl: optionalText,
+  targetAmount: optionalMoney,
+  targetCurrency: optionalMoney,
+  reason: optionalText,
+});
+
+export const productStatusSchema = z.object({
+  status: z.enum(PRODUCT_STATUSES),
+  reason: optionalText,
+});
+
+export const purchaseCreateSchema = z.object({
+  productId: z.string().min(1),
+  quantity: z.number().int().min(1).max(100000),
+  acquiredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  amount: optionalMoney,
+  currency: optionalMoney,
+  retailer: optionalText,
+  note: optionalText,
+});
+
+export const purchaseCorrectionSchema = z.object({
+  quantity: z.number().int().min(1).max(100000),
+  acquiredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  amount: optionalMoney,
+  currency: optionalMoney,
+  retailer: optionalText,
+  note: optionalText,
+  reason: optionalText,
+});
+
+export const purchaseVoidSchema = z.object({
+  reason: optionalText,
+});
+
+export const commentCreateSchema = z.object({
+  productId: z.string().nullable().optional(),
+  body: z.string().min(1),
+});
+
+export const commentEditSchema = z.object({
+  body: z.string().min(1),
+});
+
+export const wishlistSchema = z.object({
+  preference: z.enum(WISHLIST_PREFERENCES),
+  notes: optionalText,
+});
+
+export const userCreateSchema = z.object({
+  name: z.string().min(1),
+  email: z.string().min(1),
+  role: z.enum(APP_ROLES),
+});
+
+export const userPatchSchema = z.object({
+  name: z.string().optional(),
+  email: z.string().optional(),
+  role: z.enum(APP_ROLES).optional(),
+  disabled: z.boolean().optional(),
+  reason: optionalText,
+});
+
+export const userEnrollmentSchema = z.object({
+  purpose: z.enum(["invite", "recovery"]).default("recovery"),
+});
+
+export const ownProfileSchema = z.object({
+  name: z.string().min(1),
+});
+

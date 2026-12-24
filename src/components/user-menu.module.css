@@ -1,0 +1,28 @@
+.menu {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.identity {
+  display: grid;
+  text-align: right;
+  line-height: 1.15;
+}
+
+.name {
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.role {
+  color: var(--color-muted);
+  font-size: 0.74rem;
+}
+
+@media (max-width: 620px) {
+  .identity {
+    display: none;
+  }
+}

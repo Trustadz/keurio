@@ -1,0 +1,17 @@
+export {
+  createComment,
+  editComment,
+  getComment,
+  listActivityForProduct,
+  listActivityForProjects,
+  listAuditEventsForProjects,
+  listCommentRevisions,
+  listCommentsForProject,
+  listCommentsForProjects,
+  recordAuditEvent,
+  type ActivityItem,
+  type AuditEventDto,
+  type AuditScope,
+  type CommentDto,
+  type CommentRevisionDto,
+} from "./service";

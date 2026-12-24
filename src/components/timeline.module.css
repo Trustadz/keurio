@@ -1,0 +1,145 @@
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.7rem;
+}
+
+.marker {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 1rem;
+  padding-top: 0.3rem;
+}
+
+.dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.dotComment {
+  background: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.body {
+  min-width: 0;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.9rem;
+}
+
+.item:last-child .body {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+}
+
+.actor {
+  font-weight: 750;
+  font-size: 0.9rem;
+}
+
+.time {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.title {
+  margin: 0.15rem 0 0;
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.detail {
+  margin: 0.15rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.83rem;
+}
+
+.reason {
+  margin-top: 0.5rem;
+  border-left: 3px solid var(--color-border-strong);
+  padding-left: 0.65rem;
+}
+
+.reasonLabel {
+  margin: 0 0 0.15rem;
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.commentBody {
+  margin-top: 0.35rem;
+}
+
+.commentActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.editor {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.revisions {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+  border-left: 3px solid var(--color-border);
+  padding-left: 0.7rem;
+}
+
+.revision {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.revisionMeta {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.empty {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.error {
+  margin: 0.35rem 0 0;
+  color: var(--color-danger);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@media (max-width: 620px) {
+  .item {
+    grid-template-columns: 0.65rem minmax(0, 1fr);
+  }
+}

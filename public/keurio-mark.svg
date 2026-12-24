@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Keurio">
+  <defs>
+    <linearGradient id="keurio-blue" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#keurio-blue)"/>
+  <path d="M15 37c0-11 7-19 19-20 8-.6 13 3 16 9l5 11c1.7 3.7-.8 7-4.6 6.2l-8-1.8c-2.6 6-8.4 9.6-16 9.6-7 0-11.4-4.7-11.4-14Z" fill="#fff" opacity=".96"/>
+  <path d="M45 29.5 58 38l-12.4 3.2c-1.7-4.2-2-8-.6-11.7Z" fill="#0b2a5b"/>
+  <circle cx="39" cy="26.5" r="2.3" fill="#1d4ed8"/>
+  <path d="M20 38c5 4.5 12 6.4 20 5.7" fill="none" stroke="#0b2a5b" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+  <path d="M20 23c-3.5-2.6-5.6-6.2-6.2-10.6 4.7 1 8.4 3.7 10.7 7.7" fill="#dbeafe"/>
+</svg>

@@ -1,0 +1,36 @@
+# dependencies and caches
+node_modules/
+.npm-cache/
+.npm-logs/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# runtime data
+backup/
+spikes/extraction/artifacts/
+*.log
+
+# test and tool output
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+*.tsbuildinfo
+
+# editor and OS noise
+.DS_Store
+.idea/
+.vscode/
+.playwright-browsers/
+tests/.tmp/
+artifacts/
+.docker/

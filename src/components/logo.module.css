@@ -1,0 +1,44 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.mark {
+  display: block;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.65rem;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+}
+
+.largeMark {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 1rem;
+}
+
+.text {
+  display: grid;
+  line-height: 1.05;
+}
+
+.wordmark {
+  font-size: 1.35rem;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+
+.largeWordmark {
+  font-size: 2rem;
+}
+
+.tagline {
+  margin-top: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}

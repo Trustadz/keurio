@@ -1,0 +1,352 @@
+import { sql } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { db, closeDb } from "@/platform/db";
+import { actorFromUser, systemActor, type ApplicationActor } from "@/application/actor";
+import {
+  bootstrapFirstAdmin,
+  clearUserPasskeys,
+  issueEnrollment,
+  setUserDisabled,
+  setUserRole,
+  createUser,
+} from "@/application/identity";
+import type { UserDto } from "@/modules/identity/public";
+import {
+  addComment,
+  archiveProject,
+  captureProduct,
+  captureProject,
+  changeProjectWorkflow,
+  completeProject,
+  editComment,
+  getActivityFeed,
+  getCommentRevisions,
+  getProjectDetail,
+  listProjects,
+  reorderProject,
+  grantProjectAccess,
+  revokeProjectAccess,
+  updateProjectDetails,
+} from "@/application/projects";
+import {
+  addProduct,
+  changeProductStatus,
+  getProductDetail,
+} from "@/application/products";
+import {
+  correctPurchase,
+  recordPurchase,
+  voidPurchase,
+} from "@/application/purchases";
+import {
+  listWishlist,
+  removeWishlist,
+  setWishlist,
+} from "@/application/wishlist";
+import { findValidEnrollmentToken } from "@/modules/identity/public";
+import { runMigrations } from "@/entrypoints/cli/migrate";
+
+let userCounter = 0;
+
+async function resetDatabase(): Promise<void> {
+  await db.execute(
+    sql.raw(
+      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "platform" CASCADE`,
+    ),
+  );
+  await runMigrations();
+}
+
+async function human(role: "user" | "admin" = "user"): Promise<{
+  user: UserDto;
+  actor: ApplicationActor;
+}> {
+  userCounter += 1;
+  const user = await createUser(systemActor(), {
+    name: `Test user ${userCounter}`,
+    email: `test-${userCounter}@example.com`,
+    role,
+  });
+  return { user, actor: actorFromUser(user) };
+}
+
+async function projectWithProduct(owner: ApplicationActor) {
+  const project = await captureProject(owner, { title: "Television" });
+  const product = await addProduct(owner, {
+    projectId: project.id,
+    name: "TV model",
+  });
+  await changeProductStatus(owner, project.id, product.id, "selected");
+  return { project, product };
+}
+
+beforeEach(async () => {
+  await resetDatabase();
+});
+
+afterAll(async () => {
+  await closeDb();
+});
+
+describe("project access and visibility", () => {
+  it("keeps projects private and does not give app admins implicit access", async () => {
+    const owner = await human();
+    const stranger = await human();
+    const admin = await human("admin");
+
+    const project = await captureProject(owner.actor, { title: "Shared television" });
+    const captured = await captureProduct(owner.actor, {
+      productName: "Product",
+      sourceUrl: "https://example.com/tv",
+    });
+    const productDetail = await getProductDetail(
+      owner.actor,
+      captured.projectId,
+      captured.productId,
+    );
+    expect(productDetail.product.sourceUrl).toBe("https://example.com/tv");
+    expect((await listProjects(owner.actor)).map((entry) => entry.project.id)).toEqual([
+      project.id,
+      captured.projectId,
+    ]);
+    expect(await listProjects(stranger.actor)).toHaveLength(0);
+    await expect(getProjectDetail(stranger.actor, project.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(getProjectDetail(admin.actor, project.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
+
+    await grantProjectAccess(owner.actor, project.id, stranger.user.id, "viewer");
+    const detail = await getProjectDetail(stranger.actor, project.id);
+    expect(detail.role).toBe("viewer");
+    expect(detail.permissions["purchase.record"]).toBe(false);
+
+    await revokeProjectAccess(owner.actor, project.id, stranger.user.id);
+    await expect(getProjectDetail(stranger.actor, project.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
+
+    // The last owner cannot remove their own ownership through the access endpoint.
+    await expect(grantProjectAccess(owner.actor, project.id, owner.user.id, "viewer")).rejects.toMatchObject({
+      code: "invalid_state",
+    });
+  });
+});
+
+describe("workflow, priority and product decisions stay independent", () => {
+  it("reorders one shared project without changing status, hidden order or product facts", async () => {
+    const owner = await human();
+    const viewer = await human();
+    const p1 = await captureProject(owner.actor, { title: "P1" });
+    const p2 = await captureProject(owner.actor, { title: "P2" });
+    const p3 = await captureProject(owner.actor, { title: "P3" });
+    const p4 = await captureProject(owner.actor, { title: "P4" });
+    const product = await addProduct(owner.actor, { projectId: p1.id, name: "Product" });
+
+    await grantProjectAccess(owner.actor, p1.id, viewer.user.id, "contributor");
+    await grantProjectAccess(owner.actor, p4.id, viewer.user.id, "contributor");
+    await grantProjectAccess(owner.actor, p3.id, viewer.user.id, "viewer");
+
+    expect(await listProjects(viewer.actor)).toHaveLength(3);
+
+    await reorderProject(viewer.actor, p4.id, p1.id, "before");
+    expect((await listProjects(owner.actor)).map((entry) => entry.project.id)).toEqual([
+      p4.id,
+      p1.id,
+      p2.id,
+      p3.id,
+    ]);
+
+    await changeProjectWorkflow(viewer.actor, p1.id, "decided");
+    expect((await listProjects(owner.actor)).map((entry) => entry.project.id)).toEqual([
+      p4.id,
+      p1.id,
+      p2.id,
+      p3.id,
+    ]);
+
+    await changeProductStatus(owner.actor, p1.id, product.id, "rejected");
+    const detail = await getProjectDetail(owner.actor, p1.id);
+    expect(detail.project.workflow).toBe("decided");
+    expect(detail.products[0]?.status).toBe("rejected");
+
+    await expect(reorderProject(viewer.actor, p2.id, p1.id, "before")).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("records a purchase without completing the project, then requires an explicit completion", async () => {
+    const owner = await human();
+    const { project, product } = await projectWithProduct(owner.actor);
+
+    await recordPurchase(owner.actor, {
+      projectId: project.id,
+      productId: product.id,
+      quantity: 2,
+      acquiredOn: "2026-12-24",
+      amount: "99.50",
+      currency: "EUR",
+      retailer: "Local shop",
+    });
+
+    const afterPurchase = await getProjectDetail(owner.actor, project.id);
+    expect(afterPurchase.project.workflow).not.toBe("purchased");
+    expect(afterPurchase.products[0]?.status).toBe("selected");
+    expect(afterPurchase.purchases).toHaveLength(1);
+
+    await completeProject(owner.actor, project.id);
+    const afterCompletion = await getProjectDetail(owner.actor, project.id);
+    expect(afterCompletion.project.workflow).toBe("purchased");
+    expect(afterCompletion.purchases).toHaveLength(1);
+  });
+});
+
+describe("purchases, wishlist and history", () => {
+  it("corrects and voids purchases while retaining the record history", async () => {
+    const owner = await human();
+    const { project, product } = await projectWithProduct(owner.actor);
+    const original = await recordPurchase(owner.actor, {
+      projectId: project.id,
+      productId: product.id,
+      quantity: 1,
+      acquiredOn: "2026-12-20",
+      amount: "100.00",
+      currency: "EUR",
+    });
+
+    const corrected = await correctPurchase(owner.actor, original.id, {
+      quantity: 1,
+      acquiredOn: "2026-12-24",
+      amount: "90.00",
+      currency: "EUR",
+      retailer: "Second shop",
+      reason: "Wrong price entered",
+    });
+    expect(corrected.id).not.toBe(original.id);
+    expect(corrected.supersedesId).toBe(original.id);
+    expect(corrected.amount).toEqual({ amountMinor: 9000, currency: "EUR" });
+
+    const afterCorrection = await getProjectDetail(owner.actor, project.id);
+    expect(afterCorrection.purchases.map((purchase) => purchase.status).sort()).toEqual([
+      "active",
+      "corrected",
+    ]);
+
+    await voidPurchase(owner.actor, corrected.id, "Returned it");
+    const afterVoid = await getProjectDetail(owner.actor, project.id);
+    expect(afterVoid.purchases.find((purchase) => purchase.id === corrected.id)?.status).toBe(
+      "voided",
+    );
+    expect(afterVoid.purchases.find((purchase) => purchase.id === original.id)?.status).toBe(
+      "corrected",
+    );
+  });
+
+  it("keeps wishlist membership independent of project status and priority", async () => {
+    const owner = await human();
+    const { project } = await projectWithProduct(owner.actor);
+
+    await setWishlist(owner.actor, project.id, {
+      preference: "exact",
+      notes: "The blue one",
+    });
+    await changeProjectWorkflow(owner.actor, project.id, "decided");
+    await completeProject(owner.actor, project.id);
+
+    const entry = (await listWishlist(owner.actor)).find(
+      (item) => item.project.id === project.id,
+    );
+    expect(entry?.intent.preference).toBe("exact");
+    expect(entry?.project.workflow).toBe("purchased");
+
+    await removeWishlist(owner.actor, project.id);
+    expect(await listWishlist(owner.actor)).toHaveLength(0);
+  });
+});
+
+describe("comments, activity and account administration", () => {
+  it("keeps comment revisions and activity history", async () => {
+    const owner = await human();
+    const project = await captureProject(owner.actor, { title: "Paint" });
+    const comment = await addComment(owner.actor, {
+      projectId: project.id,
+      body: "First *version*",
+    });
+    const edited = await editComment(owner.actor, comment.id, "Second **version**");
+    expect(edited.body).toBe("Second **version**");
+    expect(edited.editedAt).not.toBeNull();
+
+    const revisions = await getCommentRevisions(owner.actor, comment.id);
+    expect(revisions).toHaveLength(1);
+    expect(revisions[0]?.body).toBe("First *version*");
+
+    const activity = await getActivityFeed(owner.actor);
+    expect(activity.some((item) => item.kind === "comment")).toBe(true);
+
+    const stranger = await human();
+    await expect(editComment(stranger.actor, comment.id, "No access")).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("protects the last admin and keeps enrollment links single-use", async () => {
+    const admin = await human("admin");
+    const second = await human("admin");
+
+    await expect(setUserRole(systemActor(), admin.user.id, "user")).resolves.toMatchObject({
+      role: "user",
+    });
+    // There is still one enabled admin, so demoting the second admin would leave none.
+    await expect(setUserRole(systemActor(), second.user.id, "user")).rejects.toMatchObject({
+      code: "invalid_state",
+    });
+    await expect(setUserDisabled(systemActor(), second.user.id, true)).rejects.toMatchObject({
+      code: "invalid_state",
+    });
+
+    const first = await issueEnrollment(systemActor(), second.user.id, "invite");
+    const replacement = await issueEnrollment(systemActor(), second.user.id, "recovery");
+    expect(await findValidEnrollmentToken(first.token)).toBeNull();
+    expect(await findValidEnrollmentToken(replacement.token)).not.toBeNull();
+
+    await clearUserPasskeys(systemActor(), second.user.id);
+  });
+
+  it("bootstraps the first administrator once and archives without deleting", async () => {
+    const result = await bootstrapFirstAdmin({
+      name: "First admin",
+      email: "first@example.com",
+    });
+    expect(result.user.role).toBe("admin");
+    expect(await findValidEnrollmentToken(result.enrollment.token)).not.toBeNull();
+    await expect(
+      bootstrapFirstAdmin({ name: "Second", email: "second@example.com" }),
+    ).rejects.toMatchObject({ code: "invalid_state" });
+
+    const owner = await human();
+    const project = await captureProject(owner.actor, { title: "Archive me" });
+    await archiveProject(owner.actor, project.id, true);
+    expect((await listProjects(owner.actor, { scope: "active" })).map((item) => item.project.id)).not.toContain(
+      project.id,
+    );
+    expect(
+      (await listProjects(owner.actor, { scope: "archived" })).map((item) => item.project.id),
+    ).toContain(project.id);
+  });
+
+  it("keeps project and product detail behind project membership", async () => {
+    const owner = await human();
+    const stranger = await human();
+    const { project, product } = await projectWithProduct(owner.actor);
+    await expect(getProductDetail(stranger.actor, project.id, product.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
+    const updated = await updateProjectDetails(owner.actor, project.id, {
+      description: "Longer description",
+      budgetAmount: "500",
+      budgetCurrency: "EUR",
+    });
+    expect(updated.budget).toEqual({ amountMinor: 50000, currency: "EUR" });
+  });
+});
