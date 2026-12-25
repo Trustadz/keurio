@@ -1,6 +1,8 @@
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthEndpoint } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { genericOAuth } from "better-auth/plugins";
+import { z } from "zod";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { passkey } from "@better-auth/passkey";
 import { db } from "@/platform/db";
@@ -11,6 +13,7 @@ import {
 } from "./enrollment";
 import * as authSchema from "./auth-schema";
 import { getUserByEmail, getUserById } from "./users";
+import { ensureTestEnvironmentUsers } from "./test-environment";
 
 export interface PasskeyRegisteredEvent {
   userId: string;
@@ -26,6 +29,47 @@ export interface PasskeyRegisteredEvent {
 
 export interface AuthDependencies {
   onPasskeyRegistered?: (event: PasskeyRegisteredEvent) => Promise<void>;
+}
+
+function testEnvironmentPlugin(): BetterAuthPlugin {
+  return {
+    id: "keurio-test-environment",
+    endpoints: {
+      testLogin: createAuthEndpoint(
+        "/test-login",
+        {
+          method: "GET",
+          query: z.object({
+            as: z.enum(["admin", "member"]).optional(),
+            next: z.string().optional(),
+          }),
+        },
+        async (ctx) => {
+          if (!env.testEnvironment) {
+            throw new APIError("NOT_FOUND", { message: "Not found" });
+          }
+
+          const users = await ensureTestEnvironmentUsers();
+          const target = ctx.query.as === "member" ? users.member : users.admin;
+          const user = await ctx.context.internalAdapter.findUserById(target.id);
+          if (!user) {
+            throw new APIError("INTERNAL_SERVER_ERROR", {
+              message: "Test account could not be loaded",
+            });
+          }
+          const session = await ctx.context.internalAdapter.createSession(user.id);
+          await setSessionCookie(ctx, { session, user });
+
+          const requested = ctx.query.next;
+          const safeNext =
+            requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.startsWith("/api/")
+              ? requested
+              : "/projects";
+          throw ctx.redirect(safeNext);
+        },
+      ),
+    },
+  };
 }
 
 export function createAuth(dependencies: AuthDependencies = {}) {
@@ -87,6 +131,10 @@ export function createAuth(dependencies: AuthDependencies = {}) {
       },
     }),
   ];
+
+  if (env.testEnvironment) {
+    plugins.push(testEnvironmentPlugin());
+  }
 
   if (pocketId) {
     plugins.push(

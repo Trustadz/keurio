@@ -93,3 +93,14 @@ The `platform.keurio_migrations` table records applied migration hashes.
 - Capture links are not offers and are not enriched in M1.
 - The main open integration risk is still real-world extraction/agent recovery;
   M0 recorded a bounded spike, not production reliability.
+
+## Later addition: explicit test-only auto sign-in
+
+A manual test environment requested after the M1 review is gated by the exact
+environment value `TEST_ENVIRONMENT=true`. When set, it seeds a test administrator
+and non-admin member and exposes a test-only Better Auth endpoint that creates a
+real session for one of them without a passkey. The app shell shows a warning and
+a switcher. The endpoint and UI are absent when the flag is not exactly `true`.
+This mode intentionally bypasses authentication and is for a private LAN or local
+machine with disposable data only; it is never enabled in the shipped Compose or
+CI deployment defaults. It is not a production authentication path.

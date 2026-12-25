@@ -1,0 +1,36 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #f0d3a8;
+  background: #fff4e5;
+  color: #7c3a06;
+  padding: 0.45rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #7c3a06;
+  color: #fff;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.link {
+  color: #7c3a06;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.strong {
+  font-weight: 800;
+}

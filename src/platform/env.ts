@@ -43,6 +43,7 @@ const schema = z
     POCKETID_ISSUER: optionalString,
     POCKETID_CLIENT_ID: optionalString,
     POCKETID_CLIENT_SECRET: optionalString,
+    TEST_ENVIRONMENT: z.enum(["true", "false"]).optional().default("false"),
   })
   .superRefine((value, ctx) => {
     const pocketIdParts = [
@@ -99,6 +100,7 @@ export const env = {
   defaultCurrency: parsed.data.APP_DEFAULT_CURRENCY,
   databaseUrl: parsed.data.DATABASE_URL,
   betterAuthSecret: parsed.data.BETTER_AUTH_SECRET,
+  testEnvironment: parsed.data.TEST_ENVIRONMENT === "true",
   pocketId: parsed.data.POCKETID_ISSUER
     ? {
         issuer: parsed.data.POCKETID_ISSUER,

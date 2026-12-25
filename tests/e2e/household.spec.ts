@@ -89,6 +89,13 @@ async function createPartner(): Promise<{ name: string; email: string; link: str
 
 test.describe.configure({ mode: "serial" });
 
+test("the test-only login endpoint is unavailable without TEST_ENVIRONMENT", async ({
+  request,
+}) => {
+  const response = await request.get(`${APP_URL}/api/auth/test-login?as=admin`);
+  expect(response.status()).toBe(404);
+});
+
 test.beforeAll(() => {
   runKeurio(["bootstrap", "--name", "Test Admin", "--email", ADMIN_EMAIL]);
 });

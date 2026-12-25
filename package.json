@@ -26,6 +26,7 @@
     "e2e:prepare": "tsx scripts/prepare-e2e.ts",
     "e2e:mock-oidc": "tsx scripts/mock-oidc.ts",
     "test:e2e": "playwright test",
+    "test:e2e:testenv": "playwright test --config playwright.testenv.config.ts",
     "spike:extraction": "tsx spikes/extraction/run.ts",
     "verify": "npm run typecheck && npm run lint && npm run lint:boundaries && npm run test:unit && npm run test:integration && npm run build"
   },

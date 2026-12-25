@@ -164,6 +164,36 @@ Application roles are Admin and User. App administration does not grant access t
 private projects; project access is always a separate grant. The last enabled
 administrator cannot be disabled or demoted through the app.
 
+## Test environment (manual testing only)
+
+Setting `TEST_ENVIRONMENT=true` enables a deliberately unsafe, test-only mode:
+
+- Visiting the app without a session automatically signs in as the seeded
+  `Test Admin` (`test-admin@keurio.local`, app role Admin). No passkey is
+  required.
+- A warning bar appears at the top of every app page. Its action switches the
+  current session to the seeded non-admin `Test Member`
+  (`test-member@keurio.local`, app role User) and back.
+- The accounts are created idempotently on first use. If they were disabled or
+  had their app role changed during testing, the next test sign-in restores their
+  enabled state and expected role.
+- The endpoint is `/api/auth/test-login`. It does not exist when
+  `TEST_ENVIRONMENT` is absent or not exactly `true`.
+
+This is only for a private LAN or local machine with disposable data. It bypasses
+normal sign-in, so never expose it to the internet, a shared network or real
+household data. Keep `TEST_ENVIRONMENT` unset for normal deployments. The flag is
+required; it is not inferred from the environment or the URL.
+
+For a throwaway manual test against a dedicated disposable database:
+
+```bash
+TEST_ENVIRONMENT=true APP_URL=http://localhost:3000 npm run start
+```
+
+Use a separate database for that process. The automated test-env E2E uses the
+same isolated test database as the other E2E tests.
+
 ## Local development
 
 ```bash
