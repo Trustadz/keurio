@@ -195,15 +195,17 @@ normal sign-in, so never expose it to the internet, a shared network or real
 household data. Keep `TEST_ENVIRONMENT` unset for normal deployments. The flag is
 required; it is not inferred from the environment or the URL.
 
-For a throwaway manual test against a dedicated disposable database:
+For a disposable LAN test stack, use the test-only Compose overlay. It points the
+app at `keari_manual`, sets `TEST_ENVIRONMENT=true` and the LAN APP_URL, and
+builds the local worktree:
 
 ```bash
-TEST_ENVIRONMENT=true APP_URL=http://localhost:3000 npm run start
+docker compose -f compose.yaml -f compose.test.yaml up -d --build
 ```
 
-Use a separate database for that process. The automated test-env E2E uses the
-same isolated test database as the other E2E tests. The test-only accounts use
-`test-admin@keari.local` and `test-member@keari.local`.
+Never use this overlay with real household data. The automated test-env E2E uses
+the same isolated test database as the other E2E tests. The test-only accounts
+use `test-admin@keari.local` and `test-member@keari.local`.
 
 ## Local development
 

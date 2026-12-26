@@ -1,0 +1,18 @@
+services:
+  migrate:
+    image: keari:test
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/keari_manual
+
+  app:
+    image: keari:test
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/keari_manual
+      APP_URL: http://192.168.122.108:3000
+      APP_HOSTNAME: 192.168.122.108
+      TEST_ENVIRONMENT: "true"
+
+  worker:
+    image: keari:test
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/keari_manual
