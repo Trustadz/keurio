@@ -2,7 +2,16 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { type DatabaseExecutor } from "@/platform/db";
 import { AppError } from "@/shared/errors";
-import { qualification, requirement, review, source, specEquivalence, specField, specification } from "./schema";
+import {
+  proposal,
+  qualification,
+  requirement,
+  review,
+  source,
+  specEquivalence,
+  specField,
+  specification,
+} from "./schema";
 
 export const MOSCOW_VALUES = ["must", "should", "could", "wont"] as const;
 export type Moscow = (typeof MOSCOW_VALUES)[number];
@@ -86,6 +95,31 @@ export interface ReviewDto {
   updatedAt: Date;
 }
 
+export const PROPOSAL_KINDS = ["candidate", "qualification", "finding"] as const;
+export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
+
+export const PROPOSAL_STATUSES = ["pending", "accepted", "dismissed"] as const;
+export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
+
+export interface ProposalDto {
+  id: string;
+  projectId: string;
+  productId: string | null;
+  kind: ProposalKind;
+  status: ProposalStatus;
+  title: string;
+  rationale: string | null;
+  payload: Record<string, unknown>;
+  sourceId: string | null;
+  createdBy: string;
+  createdAt: Date;
+  reviewedBy: string | null;
+  reviewedAt: Date | null;
+  reviewNote: string | null;
+  acceptedEntityType: string | null;
+  acceptedEntityId: string | null;
+}
+
 export interface QualificationDto {
   id: string;
   projectId: string;
@@ -120,6 +154,10 @@ function toSpecificationDto(row: typeof specification.$inferSelect): Specificati
 }
 
 function toReviewDto(row: typeof review.$inferSelect): ReviewDto {
+  return row;
+}
+
+function toProposalDto(row: typeof proposal.$inferSelect): ProposalDto {
   return row;
 }
 
@@ -914,4 +952,112 @@ export async function archiveReview(
     .returning();
   if (!updated) throw new AppError("not_found", "Review not found");
   return toReviewDto(updated);
+}
+
+export function isProposalKind(value: string): value is ProposalKind {
+  return (PROPOSAL_KINDS as readonly string[]).includes(value);
+}
+
+export function isProposalStatus(value: string): value is ProposalStatus {
+  return (PROPOSAL_STATUSES as readonly string[]).includes(value);
+}
+
+export async function getProposal(
+  executor: DatabaseExecutor,
+  proposalId: string,
+): Promise<ProposalDto | null> {
+  const [row] = await executor.select().from(proposal).where(eq(proposal.id, proposalId)).limit(1);
+  return row ? toProposalDto(row) : null;
+}
+
+export async function listProposals(
+  executor: DatabaseExecutor,
+  projectId: string,
+): Promise<ProposalDto[]> {
+  const rows = await executor
+    .select()
+    .from(proposal)
+    .where(eq(proposal.projectId, projectId))
+    .orderBy(asc(proposal.createdAt), asc(proposal.id));
+  return rows.map(toProposalDto);
+}
+
+export async function createProposal(
+  executor: DatabaseExecutor,
+  input: {
+    projectId: string;
+    productId: string | null;
+    kind: ProposalKind;
+    title: string;
+    rationale?: string | null;
+    payload: Record<string, unknown>;
+    source?: {
+      url: string;
+      title?: string | null;
+      publisher?: string | null;
+      retrievedAt?: string | null;
+      note?: string | null;
+    } | null;
+    createdBy: string;
+  },
+): Promise<ProposalDto> {
+  if (!isProposalKind(input.kind)) throw new AppError("validation", "Unknown proposal kind");
+  const title = input.title.trim();
+  if (!title) throw new AppError("validation", "Proposal title is required");
+  if (title.length > 300) throw new AppError("validation", "Proposal title is too long");
+  const sourceRow = input.source?.url.trim()
+    ? await createSource(executor, {
+        projectId: input.projectId,
+        productId: input.productId,
+        url: input.source.url,
+        title: input.source.title,
+        publisher: input.source.publisher,
+        retrievedAt: input.source.retrievedAt,
+        note: input.source.note,
+        createdBy: input.createdBy,
+      })
+    : null;
+  const id = randomUUID();
+  await executor.insert(proposal).values({
+    id,
+    projectId: input.projectId,
+    productId: input.productId,
+    kind: input.kind,
+    title,
+    rationale: normalizeOptional(input.rationale, "Proposal rationale", 4000),
+    payload: input.payload,
+    sourceId: sourceRow?.id ?? null,
+    createdBy: input.createdBy,
+  });
+  return (await getProposal(executor, id)) as ProposalDto;
+}
+
+export async function reviewProposal(
+  executor: DatabaseExecutor,
+  proposalId: string,
+  input: {
+    status: "accepted" | "dismissed";
+    reviewedBy: string;
+    reviewNote?: string | null;
+    acceptedEntityType?: string | null;
+    acceptedEntityId?: string | null;
+  },
+): Promise<ProposalDto> {
+  const before = await getProposal(executor, proposalId);
+  if (!before) throw new AppError("not_found", "Proposal not found");
+  if (before.status !== "pending") throw new AppError("invalid_state", "Proposal is already resolved");
+  const [updated] = await executor
+    .update(proposal)
+    .set({
+      status: input.status,
+      reviewedBy: input.reviewedBy,
+      reviewedAt: new Date(),
+      reviewNote: normalizeOptional(input.reviewNote, "Review note", 4000),
+      acceptedEntityType: input.acceptedEntityType ?? null,
+      acceptedEntityId: input.acceptedEntityId ?? null,
+    })
+    .where(eq(proposal.id, proposalId))
+    .returning();
+  if (!updated) throw new AppError("not_found", "Proposal not found");
+  return toProposalDto(updated);
 }

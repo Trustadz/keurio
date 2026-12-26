@@ -546,7 +546,7 @@ test("reviews are sourced, editable and archivable", async ({ browser }) => {
   await admin.context.close();
 });
 
-test("agent tokens can read context, contribute a fact, and be revoked", async ({
+test("agent tokens read context, contribute, propose and can be revoked", async ({
   browser,
   request,
 }) => {
@@ -626,6 +626,28 @@ test("agent tokens can read context, contribute a fact, and be revoked", async (
 
   const adminResponse = await request.get(`${APP_URL}/api/v1/settings/agents`);
   expect(adminResponse.status()).toBe(401);
+
+  const proposalResponse = await request.post(
+    `${APP_URL}/api/agent/v1/projects/${projectId}/proposals`,
+    {
+      headers,
+      data: {
+        kind: "candidate",
+        title: "Agent candidate",
+        payload: { name: "Agent candidate product" },
+      },
+    },
+  );
+  expect(proposalResponse.status()).toBe(200);
+
+  await page.goto(`${projectUrl}/research`);
+  await page.getByRole("tab", { name: "Attention" }).click();
+  await expect(page.getByText("Agent candidate", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page.getByText("No pending proposals.")).toBeVisible();
+  await page.locator("summary", { hasText: /^History$/ }).click();
+  await expect(page.getByText("Accepted", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Product" })).toBeVisible();
 
   await page.goto(projectUrl);
   await page.goto(`${APP_URL}/settings/agents`);

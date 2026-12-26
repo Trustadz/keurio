@@ -143,6 +143,12 @@ export function describeEvent(event: ActivityEventView): { title: string; detail
           .filter(Boolean)
           .join(" · "),
       };
+    case "proposal.created":
+      return { title: "Submitted a proposal", detail: text(next.title) };
+    case "proposal.accepted":
+      return { title: "Accepted a proposal", detail: text(previous.title) };
+    case "proposal.dismissed":
+      return { title: "Dismissed a proposal", detail: text(previous.title) };
     case "review.created":
       return { title: "Added a review", detail: text(next.title) };
     case "review.updated":

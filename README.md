@@ -15,10 +15,10 @@ dependency on, Kapo.
 M0 and M1 of the [roadmap](docs/roadmap.md) are implemented. M2 is in progress:
 project requirements with MoSCoW, the manual qualification matrix, sourced
 product specifications, manual field-equivalence linking, specification
-comparison, sourced reviews and agent identities/tokens with a bearer research
-API are implemented. Research proposals/attention, configurable project-role
-permission collections and MCP remain. M3 (offers and price monitoring) and M4
-(release hardening) are not implemented.
+comparison, sourced reviews, agent identities/tokens with a bearer research API,
+and reviewed research proposals with an attention inbox are implemented.
+Configurable project-role permission collections and MCP remain. M3 (offers and
+price monitoring) and M4 (release hardening) are not implemented.
 
 Implemented in this repository:
 
@@ -56,9 +56,15 @@ Implemented in this repository:
   owners can grant agents project roles; the effective permission set is the
   intersection of the project role and token scopes.
 - Bearer-authenticated agent API for reading accessible projects/context,
-  adding products, sourced specifications and reviews. Agents cannot call admin
-  APIs, edit requirements/qualifications, select/reject products or change
-  project workflow/priority.
+  adding products, sourced specifications and reviews, and submitting research
+  proposals. Agents cannot call admin APIs, edit requirements/qualifications,
+  select/reject products, review proposals or change project workflow/priority.
+- Research proposals (candidate, qualification and finding) with human
+  accept/dismiss review, preserved agent author/source, explicit resulting
+  entity links, stale qualification detection after requirement changes and
+  audit. The Attention tab combines pending proposals with derived Must
+  conflicts, unresolved Must assessments, stale assessments, stale proposals
+  and conflicting specification claims.
 - Archive/restore, search within accessible projects, account settings, admin
   account management and passkey management.
 - Inline click-to-edit for project titles, product names and the account display
@@ -73,8 +79,7 @@ Implemented in this repository:
 
 Not implemented (planned later):
 
-- Research proposals/attention, configurable project-role permission
-  collections and MCP tools (remaining M2).
+- Configurable project-role permission collections and MCP tools (remaining M2).
 - Retailer offers, extraction rules, monitoring, verification and price charts
   (M3). The [M0 extraction spike](spikes/extraction/README.md) is a disposable
   feasibility test, not monitoring.
@@ -242,13 +247,15 @@ GET  /api/agent/v1/projects/{projectId}
 POST /api/agent/v1/projects/{projectId}/products
 POST /api/agent/v1/projects/{projectId}/specifications
 POST /api/agent/v1/projects/{projectId}/reviews
+POST /api/agent/v1/projects/{projectId}/proposals
 ```
 
 The token is sent as `Authorization: Bearer <token>`. Tokens are stored only as
 SHA-256 hashes, can be revoked, and have no implicit access to projects. The
 token scope and project role must both permit the operation. The API intentionally
 does not expose requirement, qualification, selection, workflow, priority or
-admin mutations. Proposal submission and MCP tools are still upcoming.
+admin mutations. Proposal submission is available; human reviewers accept or
+dismiss proposals in the Attention tab. MCP tools are still upcoming.
 
 ## Local development
 

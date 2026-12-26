@@ -16,6 +16,11 @@ This is a conceptual ownership map and invariant list, not physical SQL DDL. Cre
 
 Relationships use IDs and public DTOs across module boundaries. Logical ownership below is the write authority.
 
+## Research proposals and attention
+
+- **Proposal:** project, optional product, kind (`candidate`, `qualification`, `finding`), title, rationale, JSON payload, optional source, creator, status (`pending`, `accepted`, `dismissed`), reviewer/note/time and accepted entity type/ID. Payloads are validated by kind. Qualification proposals record the requirement revision they were based on. The original agent/human author is preserved. Acceptance performs the explicit domain operation and links the result; dismissal has no domain effect. Accepted/dismissed proposals are never silently rewritten.
+- **Attention:** derived per request from the project's requirements, qualifications, specification claims and pending proposals. It reports Must conflicts, unresolved Must assessments, stale assessments, stale qualification proposals, conflicting claims for the same product/field and pending proposals. It is not a stored notification queue in this increment.
+
 ## Identity
 
 - **AgentToken:** agent principal, token name, SHA-256 hash, fixed permission scopes, creator, created/revoked/last-used timestamps. Token secrets are never stored. Effective permission is the project role intersected with token scopes. Agent identities are principals of kind `agent`; they are shared into projects like humans but cannot receive app-admin rights.

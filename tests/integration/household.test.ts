@@ -49,6 +49,7 @@ import { createAgent, listAgents, revokeAgentToken } from "@/application/agents"
 import { actorFromAgent } from "@/application/actor";
 import { getProjectImage, getProductImage, uploadImage } from "@/application/media";
 import {
+  acceptProposal,
   addRequirement,
   addReview,
   addSpecification,
@@ -58,10 +59,12 @@ import {
   changeRequirement,
   changeReview,
   changeSpecification,
+  dismissProposal,
   getResearchDetail,
   linkSpecFields,
   moveRequirement,
   setQualification,
+  submitProposal,
   unlinkSpecField,
 } from "@/application/research";
 import { runMigrations } from "@/entrypoints/cli/migrate";
@@ -751,5 +754,118 @@ describe("agent tokens and scoped access", () => {
     const tokenId = created.agent.tokens[0]!.id;
     await revokeAgentToken(admin.actor, tokenId);
     expect(await authenticateAgentToken(db, created.token)).toBeNull();
+  });
+});
+
+describe("research proposals and attention", () => {
+  it("requires human review, makes accepted proposals explicit, and derives stale attention", async () => {
+    const owner = await human();
+    const viewer = await human();
+    const admin = await human("admin");
+    const { project, product } = await projectWithProduct(owner.actor);
+    await grantProjectAccess(owner.actor, project.id, viewer.user.id, "viewer");
+    const requirement = await addRequirement(owner.actor, project.id, {
+      text: "Must be 65 inches",
+      moscow: "must",
+    });
+
+    const candidate = await submitProposal(owner.actor, project.id, {
+      kind: "candidate",
+      title: "Candidate set",
+      payload: { name: "Proposed TV", sourceUrl: "https://example.com/candidate" },
+    });
+    expect(candidate.status).toBe("pending");
+    let detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.proposals.some((item) => item.id === candidate.id)).toBe(true);
+    expect(
+      detail.attention.some(
+        (item) => item.kind === "pending_proposal" && item.proposalId === candidate.id,
+      ),
+    ).toBe(true);
+    await expect(
+      submitProposal(viewer.actor, project.id, {
+        kind: "candidate",
+        title: "Viewer candidate",
+        payload: { name: "Nope" },
+      }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(acceptProposal(viewer.actor, candidate.id)).rejects.toMatchObject({
+      code: "forbidden",
+    });
+
+    const acceptedCandidate = await acceptProposal(owner.actor, candidate.id);
+    expect(acceptedCandidate.acceptedEntityType).toBe("product");
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.products.find((item) => item.id === acceptedCandidate.acceptedEntityId)?.name).toBe(
+      "Proposed TV",
+    );
+
+    const qualificationProposal = await submitProposal(owner.actor, project.id, {
+      kind: "qualification",
+      title: "TV fits",
+      productId: product.id,
+      payload: {
+        requirementId: requirement.id,
+        productId: product.id,
+        status: "partial",
+        note: "Measure again",
+      },
+    });
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.proposals.find((item) => item.id === qualificationProposal.id)?.stale).toBe(false);
+    await changeRequirement(owner.actor, requirement.id, { text: "Must be 75 inches" });
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.proposals.find((item) => item.id === qualificationProposal.id)?.stale).toBe(true);
+    expect(
+      detail.attention.some(
+        (item) => item.kind === "stale_proposal" && item.proposalId === qualificationProposal.id,
+      ),
+    ).toBe(true);
+    await expect(acceptProposal(owner.actor, qualificationProposal.id)).rejects.toMatchObject({
+      code: "invalid_state",
+    });
+    const dismissed = await dismissProposal(owner.actor, qualificationProposal.id);
+    expect(dismissed.status).toBe("dismissed");
+
+    const finding = await submitProposal(owner.actor, project.id, {
+      kind: "finding",
+      title: "Measured depth",
+      productId: product.id,
+      payload: {
+        title: "Measured depth",
+        summary: "Measured 74 inches",
+        observations: "At eye height",
+        limitations: "One sample",
+      },
+      source: { url: "https://example.com/finding", title: "Measurement" },
+    });
+    const acceptedFinding = await acceptProposal(owner.actor, finding.id);
+    expect(acceptedFinding.acceptedEntityType).toBe("review");
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.reviews.some((item) => item.id === acceptedFinding.acceptedEntityId)).toBe(true);
+
+    const agent = await createAgent(admin.actor, {
+      name: "Proposal agent",
+      tokenName: "primary",
+      scopes: ["project.read", "research.contribute"],
+    });
+    await grantProjectAccess(owner.actor, project.id, agent.agent.id, "researcher");
+    const authenticated = await authenticateAgentToken(db, agent.token);
+    const agentActor = actorFromAgent(authenticated!.principal, authenticated!.token.scopes);
+    const agentProposal = await submitProposal(agentActor, project.id, {
+      kind: "candidate",
+      title: "Agent candidate",
+      payload: { name: "Agent candidate product" },
+    });
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.proposals.find((item) => item.id === agentProposal.id)?.createdByKind).toBe("agent");
+    await expect(acceptProposal(agentActor, agentProposal.id)).rejects.toMatchObject({
+      code: "forbidden",
+    });
+
+    const activity = await getActivityFeed(owner.actor);
+    expect(activity.some((item) => item.event?.eventType === "proposal.created")).toBe(true);
+    expect(activity.some((item) => item.event?.eventType === "proposal.accepted")).toBe(true);
+    expect(activity.some((item) => item.event?.eventType === "proposal.dismissed")).toBe(true);
   });
 });

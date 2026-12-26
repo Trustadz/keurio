@@ -98,3 +98,42 @@ export interface ResearchReview {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface ResearchProposal {
+  id: string;
+  projectId: string;
+  productId: string | null;
+  kind: "candidate" | "qualification" | "finding";
+  status: "pending" | "accepted" | "dismissed";
+  title: string;
+  rationale: string | null;
+  payload: Record<string, unknown>;
+  sourceId: string | null;
+  createdBy: string;
+  createdByName: string;
+  createdByKind: "human" | "agent" | "system";
+  createdAt: Date;
+  reviewedBy: string | null;
+  reviewedByName: string | null;
+  reviewedAt: Date | null;
+  reviewNote: string | null;
+  acceptedEntityType: string | null;
+  acceptedEntityId: string | null;
+  stale: boolean;
+}
+
+export interface ResearchAttentionItem {
+  id: string;
+  kind:
+    | "must_conflict"
+    | "must_unresolved"
+    | "stale_qualification"
+    | "stale_proposal"
+    | "spec_conflict"
+    | "pending_proposal";
+  title: string;
+  detail: string | null;
+  requirementId?: string;
+  productId?: string;
+  proposalId?: string;
+}

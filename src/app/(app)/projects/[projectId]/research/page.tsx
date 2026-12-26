@@ -51,11 +51,14 @@ export default async function ResearchPage({
         specFields={detail.specFields}
         specEquivalences={detail.specEquivalences}
         reviews={detail.reviews}
+        proposals={detail.proposals}
+        attention={detail.attention}
         sources={detail.sources}
         timeZone={env.timezone}
         canWrite={detail.permissions["requirement.write"]}
         canQualify={detail.permissions["qualification.write"]}
         canContribute={detail.permissions["research.contribute"]}
+        canReview={detail.permissions["research.review"]}
       />
     </div>
   );

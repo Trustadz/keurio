@@ -3,7 +3,11 @@ import { APP_ROLES, PROJECT_ROLES } from "@/modules/identity/public";
 import { PRODUCT_STATUSES } from "@/modules/products/public";
 import { PROJECT_WORKFLOWS } from "@/modules/projects/public";
 import { WISHLIST_PREFERENCES } from "@/modules/purchases/public";
-import { MOSCOW_VALUES, QUALIFICATION_STATUSES } from "@/modules/research/public";
+import {
+  MOSCOW_VALUES,
+  PROPOSAL_KINDS,
+  QUALIFICATION_STATUSES,
+} from "@/modules/research/public";
 
 const optionalText = z.string().nullable().optional();
 const optionalMoney = z.string().nullable().optional();
@@ -169,6 +173,20 @@ export const reviewUpdateSchema = z.object({
   limitations: optionalText,
   source: reviewSourceSchema.nullable().optional(),
   reason: optionalText,
+});
+
+export const proposalCreateSchema = z.object({
+  kind: z.enum(PROPOSAL_KINDS),
+  productId: optionalText,
+  title: z.string().min(1),
+  rationale: optionalText,
+  payload: z.record(z.string(), z.unknown()),
+  source: reviewSourceSchema.nullable().optional(),
+  reason: optionalText,
+});
+
+export const proposalReviewSchema = z.object({
+  reviewNote: optionalText,
 });
 
 export const specEquivalenceRenameSchema = z.object({

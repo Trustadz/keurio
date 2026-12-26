@@ -1,4 +1,4 @@
-import { index, integer, pgSchema, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgSchema, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const researchSchema = pgSchema("research");
 
@@ -168,5 +168,36 @@ export const qualification = researchSchema.table(
     index("research_qualification_project_idx").on(table.projectId),
     index("research_qualification_product_idx").on(table.productId),
     index("research_qualification_assessed_by_idx").on(table.assessedBy),
+  ],
+);
+
+export const proposal = researchSchema.table(
+  "proposal",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").notNull(),
+    productId: text("product_id"),
+    kind: text("kind", { enum: ["candidate", "qualification", "finding"] }).notNull(),
+    status: text("status", { enum: ["pending", "accepted", "dismissed"] })
+      .notNull()
+      .default("pending"),
+    title: text("title").notNull(),
+    rationale: text("rationale"),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    sourceId: text("source_id"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+    acceptedEntityType: text("accepted_entity_type"),
+    acceptedEntityId: text("accepted_entity_id"),
+  },
+  (table) => [
+    index("research_proposal_project_idx").on(table.projectId, table.status),
+    index("research_proposal_product_idx").on(table.productId),
+    index("research_proposal_created_by_idx").on(table.createdBy),
+    index("research_proposal_reviewed_by_idx").on(table.reviewedBy),
+    index("research_proposal_source_idx").on(table.sourceId),
   ],
 );

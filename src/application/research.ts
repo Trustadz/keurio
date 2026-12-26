@@ -1,6 +1,10 @@
 import { db } from "@/platform/db";
 import { recordAuditEvent } from "@/modules/activity/public";
-import type { Permission, ProjectRole } from "@/modules/identity/public";
+import {
+  getPrincipal,
+  type Permission,
+  type ProjectRole,
+} from "@/modules/identity/public";
 import {
   getProductInProject,
   listProductsForProject,
@@ -11,9 +15,11 @@ import {
   archiveRequirement as archiveRequirementModule,
   archiveReview as archiveReviewModule,
   archiveSpecification as archiveSpecificationModule,
+  createProposal as createProposalModule,
   createRequirement as createRequirementModule,
   createReview as createReviewModule,
   createSpecification as createSpecificationModule,
+  getProposal,
   getQualification,
   getRequirement,
   getReview,
@@ -21,7 +27,9 @@ import {
   getSpecEquivalence,
   getSpecField,
   getSpecification,
+  isQualificationStatus,
   linkSpecFields as linkSpecFieldsModule,
+  listProposals as listProposalRows,
   listQualificationsForProject,
   listRequirements as listRequirementRows,
   listReviews as listReviewRows,
@@ -31,12 +39,14 @@ import {
   listSpecifications as listSpecificationRows,
   moveRequirement as moveRequirementModule,
   renameSpecEquivalence as renameSpecEquivalenceModule,
+  reviewProposal as reviewProposalModule,
   setQualification as setQualificationModule,
   unlinkSpecField as unlinkSpecFieldModule,
   updateRequirement as updateRequirementModule,
   updateReview as updateReviewModule,
   updateSpecification as updateSpecificationModule,
   type Moscow,
+  type ProposalDto,
   type QualificationDto,
   type QualificationStatus,
   type RequirementDto,
@@ -53,6 +63,7 @@ import {
   requireProjectPermission,
   type ApplicationActor,
 } from "./actor";
+import { addProduct } from "./products";
 
 export interface ResearchQualification extends QualificationDto {
   stale: boolean;
@@ -62,6 +73,29 @@ export interface ResearchQualification extends QualificationDto {
 
 export interface ResearchRequirement extends RequirementDto {
   qualifications: ResearchQualification[];
+}
+
+export interface ResearchProposal extends ProposalDto {
+  createdByName: string;
+  createdByKind: "human" | "agent" | "system";
+  reviewedByName: string | null;
+  stale: boolean;
+}
+
+export interface ResearchAttentionItem {
+  id: string;
+  kind:
+    | "must_conflict"
+    | "must_unresolved"
+    | "stale_qualification"
+    | "stale_proposal"
+    | "spec_conflict"
+    | "pending_proposal";
+  title: string;
+  detail: string | null;
+  requirementId?: string;
+  productId?: string;
+  proposalId?: string;
 }
 
 export interface ResearchDetail {
@@ -74,6 +108,8 @@ export interface ResearchDetail {
   specFields: SpecFieldDto[];
   specEquivalences: SpecEquivalenceDto[];
   reviews: ReviewDto[];
+  proposals: ResearchProposal[];
+  attention: ResearchAttentionItem[];
   sources: SourceDto[];
 }
 
@@ -111,6 +147,7 @@ export async function getResearchDetail(
     specEquivalences,
     sources,
     reviews,
+    proposalRows,
   ] = await Promise.all([
     listRequirementRows(db, projectId),
     listProductsForProject(db, projectId),
@@ -120,6 +157,7 @@ export async function getResearchDetail(
     listSpecEquivalenceRows(db, projectId),
     listSourceRows(db, projectId),
     listReviewRows(db, projectId),
+    listProposalRows(db, projectId),
   ]);
 
   const byRequirement = new Map<string, QualificationDto[]>();
@@ -129,24 +167,178 @@ export async function getResearchDetail(
     byRequirement.set(qualification.requirementId, list);
   }
 
+  const requirementDetails: ResearchRequirement[] = requirements.map((requirement) => ({
+    ...requirement,
+    qualifications: (byRequirement.get(requirement.id) ?? []).map((qualification) => ({
+      ...qualification,
+      ...researchFlags(requirement, qualification),
+    })),
+  }));
+  const principalIds = [
+    ...new Set(
+      proposalRows
+        .flatMap((proposal) => [proposal.createdBy, proposal.reviewedBy])
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const principals = await Promise.all(principalIds.map((id) => getPrincipal(db, id)));
+  const principalById = new Map(
+    principals.filter((item): item is NonNullable<typeof item> => Boolean(item)).map((item) => [item.id, item]),
+  );
+  const proposalDetails: ResearchProposal[] = proposalRows.map((proposal) => {
+    const createdBy = principalById.get(proposal.createdBy);
+    const reviewedBy = proposal.reviewedBy ? principalById.get(proposal.reviewedBy) : null;
+    return {
+      ...proposal,
+      createdByName: createdBy?.displayName ?? "Unknown",
+      createdByKind: createdBy?.kind ?? "human",
+      reviewedByName: reviewedBy?.displayName ?? null,
+      stale: proposalStale(proposal, requirementDetails),
+    };
+  });
+
   return {
     project,
     role,
     permissions: permissionsFor(role, actor.scopes),
-    requirements: requirements.map((requirement) => ({
-      ...requirement,
-      qualifications: (byRequirement.get(requirement.id) ?? []).map((qualification) => ({
-        ...qualification,
-        ...researchFlags(requirement, qualification),
-      })),
-    })),
+    requirements: requirementDetails,
     products,
     specifications,
     specFields,
     specEquivalences,
     reviews,
+    proposals: proposalDetails,
+    attention: buildResearchAttention(
+      requirementDetails,
+      products,
+      specifications,
+      specFields,
+      proposalDetails,
+    ),
     sources,
   };
+}
+
+function proposalStale(
+  proposal: ProposalDto,
+  requirements: ResearchRequirement[],
+): boolean {
+  if (proposal.kind !== "qualification" || proposal.status !== "pending") return false;
+  const requirementId =
+    typeof proposal.payload.requirementId === "string" ? proposal.payload.requirementId : null;
+  const revision =
+    typeof proposal.payload.requirementRevision === "number"
+      ? proposal.payload.requirementRevision
+      : null;
+  if (!requirementId || revision === null) return false;
+  const requirement = requirements.find((item) => item.id === requirementId);
+  return Boolean(requirement) && requirement!.revision !== revision;
+}
+
+function buildResearchAttention(
+  requirements: ResearchRequirement[],
+  products: ProductDto[],
+  specifications: SpecificationDto[],
+  specFields: SpecFieldDto[],
+  proposals: ResearchProposal[],
+): ResearchAttentionItem[] {
+  const items: ResearchAttentionItem[] = [];
+  const productById = new Map(products.map((product) => [product.id, product]));
+  const fieldById = new Map(specFields.map((field) => [field.id, field]));
+
+  for (const requirement of requirements) {
+    if (requirement.moscow !== "must") continue;
+    for (const product of products) {
+      const qualification = requirement.qualifications.find((item) => item.productId === product.id);
+      if (!qualification) {
+        items.push({
+          id: `must_unresolved:${requirement.id}:${product.id}`,
+          kind: "must_unresolved",
+          title: `Unresolved Must: ${requirement.text}`,
+          detail: product.name,
+          requirementId: requirement.id,
+          productId: product.id,
+        });
+        continue;
+      }
+      if (qualification.conflict) {
+        items.push({
+          id: `must_conflict:${requirement.id}:${product.id}`,
+          kind: "must_conflict",
+          title: `Must conflict: ${requirement.text}`,
+          detail: product.name,
+          requirementId: requirement.id,
+          productId: product.id,
+        });
+      } else if (qualification.unresolved) {
+        items.push({
+          id: `must_unresolved:${requirement.id}:${product.id}`,
+          kind: "must_unresolved",
+          title: `Unresolved Must: ${requirement.text}`,
+          detail: product.name,
+          requirementId: requirement.id,
+          productId: product.id,
+        });
+      }
+      if (qualification.stale) {
+        items.push({
+          id: `stale_qualification:${requirement.id}:${product.id}`,
+          kind: "stale_qualification",
+          title: `Stale assessment: ${requirement.text}`,
+          detail: product.name,
+          requirementId: requirement.id,
+          productId: product.id,
+        });
+      }
+    }
+  }
+
+  const claimsByField = new Map<string, SpecificationDto[]>();
+  for (const specification of specifications) {
+    const key = `${specification.productId}:${specification.fieldId}`;
+    const list = claimsByField.get(key) ?? [];
+    list.push(specification);
+    claimsByField.set(key, list);
+  }
+  for (const [key, claims] of claimsByField) {
+    const values = new Set(
+      claims.map((claim) => `${claim.value.trim()}\u0000${claim.unit?.trim() ?? ""}`),
+    );
+    if (values.size <= 1) continue;
+    const first = claims[0];
+    if (!first) continue;
+    items.push({
+      id: `spec_conflict:${key}`,
+      kind: "spec_conflict",
+      title: `Conflicting specification: ${fieldById.get(first.fieldId)?.label ?? "Field"}`,
+      detail: productById.get(first.productId)?.name ?? null,
+      productId: first.productId,
+    });
+  }
+
+  for (const proposal of proposals) {
+    if (proposal.status !== "pending") continue;
+    items.push({
+      id: `pending_proposal:${proposal.id}`,
+      kind: "pending_proposal",
+      title: proposal.title,
+      detail: proposal.createdByName,
+      productId: proposal.productId ?? undefined,
+      proposalId: proposal.id,
+    });
+    if (proposal.stale) {
+      items.push({
+        id: `stale_proposal:${proposal.id}`,
+        kind: "stale_proposal",
+        title: `Stale proposal: ${proposal.title}`,
+        detail: proposal.createdByName,
+        productId: proposal.productId ?? undefined,
+        proposalId: proposal.id,
+      });
+    }
+  }
+
+  return items;
 }
 
 export async function addRequirement(
@@ -714,5 +906,252 @@ export async function archiveReview(
       previousValues: await reviewAuditValues(tx, reviewId),
     });
     return archived;
+  });
+}
+
+function requiredPayloadText(value: unknown, message: string): string {
+  if (typeof value !== "string" || !value.trim()) throw new AppError("validation", message);
+  return value.trim();
+}
+
+function optionalPayloadText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+
+export async function submitProposal(
+  actor: ApplicationActor,
+  projectId: string,
+  input: {
+    kind: "candidate" | "qualification" | "finding";
+    productId?: string | null;
+    title: string;
+    rationale?: string | null;
+    payload: Record<string, unknown>;
+    source?: {
+      url: string;
+      title?: string | null;
+      publisher?: string | null;
+      retrievedAt?: string | null;
+      note?: string | null;
+    } | null;
+    reason?: string | null;
+  },
+): Promise<ProposalDto> {
+  await requireProjectPermission(db, actor, projectId, "research.contribute");
+  const payload: Record<string, unknown> = { ...input.payload };
+  let productId = input.productId ?? null;
+  let product = productId ? await getProductInProject(db, projectId, productId) : null;
+  if (productId && !product) throw new AppError("not_found", "Product not found");
+
+  if (input.kind === "candidate") {
+    requiredPayloadText(payload.name, "Candidate name is required");
+  } else if (input.kind === "qualification") {
+    const requirementId = requiredPayloadText(payload.requirementId, "Requirement is required");
+    const targetProductId = requiredPayloadText(
+      payload.productId ?? productId,
+      "Product is required",
+    );
+    const requirement = await getRequirement(db, requirementId);
+    if (!requirement || requirement.projectId !== projectId) {
+      throw new AppError("not_found", "Requirement not found");
+    }
+    const targetProduct = await getProductInProject(db, projectId, targetProductId);
+    if (!targetProduct) throw new AppError("not_found", "Product not found");
+    const status = requiredPayloadText(payload.status, "Qualification status is required");
+    if (!isQualificationStatus(status)) {
+      throw new AppError("validation", "Unknown qualification status");
+    }
+    payload.requirementId = requirementId;
+    payload.productId = targetProductId;
+    payload.status = status;
+    payload.requirementRevision = requirement.revision;
+    payload.note = optionalPayloadText(payload.note);
+    product = targetProduct;
+    productId = targetProductId;
+  } else if (input.kind === "finding") {
+    requiredPayloadText(payload.title, "Finding title is required");
+    if (!input.source?.url.trim()) {
+      throw new AppError("validation", "A source URL is required for a finding");
+    }
+    payload.sourceUrl = input.source.url;
+    payload.sourceTitle = input.source.title ?? null;
+    payload.publisher = input.source.publisher ?? null;
+    payload.retrievedAt = input.source.retrievedAt ?? null;
+    payload.sourceNote = input.source.note ?? null;
+  }
+
+  return db.transaction(async (tx) => {
+    const created = await createProposalModule(tx, {
+      projectId,
+      productId,
+      kind: input.kind,
+      title: input.title,
+      rationale: input.rationale,
+      payload,
+      source: input.source,
+      createdBy: actor.id,
+    });
+    await recordAuditEvent(tx, {
+      eventType: "proposal.created",
+      scopeType: product ? "product" : "project",
+      projectId,
+      productId: product?.id ?? null,
+      targetType: "proposal",
+      targetId: created.id,
+      actor: actorRef(actor),
+      newValues: {
+        kind: created.kind,
+        title: created.title,
+        productName: product?.name ?? null,
+        sourceUrl: created.sourceId ? (await getSource(tx, created.sourceId))?.url ?? null : null,
+      },
+      reason: input.reason ?? null,
+    });
+    return created;
+  });
+}
+
+export async function acceptProposal(
+  actor: ApplicationActor,
+  proposalId: string,
+  input: { reviewNote?: string | null } = {},
+): Promise<ProposalDto> {
+  const proposal = await getProposal(db, proposalId);
+  if (!proposal) throw new AppError("not_found", "Proposal not found");
+  await requireProjectPermission(db, actor, proposal.projectId, "research.review");
+  if (proposal.status !== "pending") throw new AppError("invalid_state", "Proposal is already resolved");
+  let acceptedEntityType: string;
+  let acceptedEntityId: string;
+  let productName: string | null = null;
+
+  if (proposal.kind === "candidate") {
+    const name = requiredPayloadText(proposal.payload.name, "Candidate name is required");
+    const product = await addProduct(actor, {
+      projectId: proposal.projectId,
+      name,
+      brand: optionalPayloadText(proposal.payload.brand),
+      model: optionalPayloadText(proposal.payload.model),
+      variant: optionalPayloadText(proposal.payload.variant),
+      description: optionalPayloadText(proposal.payload.description),
+      sourceUrl: optionalPayloadText(proposal.payload.sourceUrl),
+      imageUrl: optionalPayloadText(proposal.payload.imageUrl),
+      targetAmount: optionalPayloadText(proposal.payload.targetAmount),
+      targetCurrency: optionalPayloadText(proposal.payload.targetCurrency),
+    });
+    acceptedEntityType = "product";
+    acceptedEntityId = product.id;
+    productName = product.name;
+  } else if (proposal.kind === "qualification") {
+    const requirementId = requiredPayloadText(proposal.payload.requirementId, "Requirement is required");
+    const productId = requiredPayloadText(proposal.payload.productId, "Product is required");
+    const status = requiredPayloadText(proposal.payload.status, "Qualification status is required");
+    if (!isQualificationStatus(status)) {
+      throw new AppError("validation", "Unknown qualification status");
+    }
+    const requirement = await getRequirement(db, requirementId);
+    if (!requirement || requirement.projectId !== proposal.projectId) {
+      throw new AppError("not_found", "Requirement not found");
+    }
+    const revision =
+      typeof proposal.payload.requirementRevision === "number"
+        ? proposal.payload.requirementRevision
+        : null;
+    if (revision === null || revision !== requirement.revision) {
+      throw new AppError(
+        "invalid_state",
+        "The requirement changed; dismiss this proposal or ask for a new one",
+      );
+    }
+    const qualification = await setQualification(actor, requirementId, productId, {
+      status,
+      note: optionalPayloadText(proposal.payload.note),
+    });
+    if (!qualification) throw new AppError("not_found", "Qualification not found");
+    acceptedEntityType = "qualification";
+    acceptedEntityId = qualification.id;
+    productName = (await getProductInProject(db, proposal.projectId, productId))?.name ?? null;
+  } else {
+    const title = requiredPayloadText(proposal.payload.title, "Finding title is required");
+    const source = proposal.sourceId ? await getSource(db, proposal.sourceId) : null;
+    if (!source) throw new AppError("validation", "A source URL is required for a finding");
+    const review = await addReview(actor, proposal.projectId, {
+      productId: proposal.productId,
+      title,
+      summary: optionalPayloadText(proposal.payload.summary),
+      observations: optionalPayloadText(proposal.payload.observations),
+      limitations: optionalPayloadText(proposal.payload.limitations),
+      source: {
+        url: source.url,
+        title: source.title,
+        publisher: source.publisher,
+        retrievedAt: source.retrievedAt ? source.retrievedAt.toISOString() : null,
+        note: source.note,
+      },
+    });
+    acceptedEntityType = "review";
+    acceptedEntityId = review.id;
+    productName = proposal.productId
+      ? (await getProductInProject(db, proposal.projectId, proposal.productId))?.name ?? null
+      : null;
+  }
+
+  return db.transaction(async (tx) => {
+    const reviewed = await reviewProposalModule(tx, proposalId, {
+      status: "accepted",
+      reviewedBy: actor.id,
+      reviewNote: input.reviewNote,
+      acceptedEntityType,
+      acceptedEntityId,
+    });
+    await recordAuditEvent(tx, {
+      eventType: "proposal.accepted",
+      scopeType: productName ? "product" : "project",
+      projectId: proposal.projectId,
+      productId: proposal.productId,
+      targetType: "proposal",
+      targetId: proposalId,
+      actor: actorRef(actor),
+      previousValues: { status: "pending", kind: proposal.kind, title: proposal.title },
+      newValues: {
+        status: "accepted",
+        acceptedEntityType,
+        acceptedEntityId,
+        productName,
+      },
+      reason: input.reviewNote ?? null,
+    });
+    return reviewed;
+  });
+}
+
+export async function dismissProposal(
+  actor: ApplicationActor,
+  proposalId: string,
+  input: { reviewNote?: string | null } = {},
+): Promise<ProposalDto> {
+  const proposal = await getProposal(db, proposalId);
+  if (!proposal) throw new AppError("not_found", "Proposal not found");
+  await requireProjectPermission(db, actor, proposal.projectId, "research.review");
+  if (proposal.status !== "pending") throw new AppError("invalid_state", "Proposal is already resolved");
+  return db.transaction(async (tx) => {
+    const reviewed = await reviewProposalModule(tx, proposalId, {
+      status: "dismissed",
+      reviewedBy: actor.id,
+      reviewNote: input.reviewNote,
+    });
+    await recordAuditEvent(tx, {
+      eventType: "proposal.dismissed",
+      scopeType: "project",
+      projectId: proposal.projectId,
+      productId: proposal.productId,
+      targetType: "proposal",
+      targetId: proposalId,
+      actor: actorRef(actor),
+      previousValues: { status: "pending", kind: proposal.kind, title: proposal.title },
+      newValues: { status: "dismissed" },
+      reason: input.reviewNote ?? null,
+    });
+    return reviewed;
   });
 }

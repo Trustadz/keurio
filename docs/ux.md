@@ -56,3 +56,7 @@ Name Keari; clean, flat kea-inspired logo, blue accents, neutral surfaces and re
 - Mobile gets fixed bottom navigation; desktop uses the top navigation.
 - Project titles, product names and the account display name are click-to-edit. Enter or click-away saves; Escape cancels.
 - Project and product images can be uploaded from their edit surfaces. Images are optional; a product can still use an external image URL.
+
+## Research attention
+
+The Research page has an Attention tab. Pending proposals are shown as cards with their kind, author, rationale, source and stale state. Reviewers can accept or dismiss; reviewers are the actors of any resulting change. Accepted/dismissed proposals move to History and link to the resulting product where applicable. Derived attention items show Must conflicts, unresolved Must assessment, stale assessments, stale proposals and conflicting specification claims.

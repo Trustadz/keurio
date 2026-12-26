@@ -9,12 +9,15 @@ import type {
   ResearchRequirement,
   ResearchSource,
   ResearchReview,
+  ResearchProposal,
+  ResearchAttentionItem,
   ResearchSpecEquivalence,
   ResearchSpecField,
   ResearchSpecification,
 } from "./research-types";
 import { apiRequest } from "./api";
 import { InlineText } from "./InlineText";
+import { AttentionWorkspace } from "./AttentionWorkspace";
 import { ReviewWorkspace } from "./ReviewWorkspace";
 import { SpecificationWorkspace } from "./SpecificationWorkspace";
 import {
@@ -361,11 +364,14 @@ export function ResearchWorkspace({
   specFields,
   specEquivalences,
   reviews,
+  proposals,
+  attention,
   sources,
   timeZone,
   canWrite,
   canQualify,
   canContribute,
+  canReview,
 }: {
   projectId: string;
   requirements: ResearchRequirement[];
@@ -374,15 +380,18 @@ export function ResearchWorkspace({
   specFields: ResearchSpecField[];
   specEquivalences: ResearchSpecEquivalence[];
   reviews: ResearchReview[];
+  proposals: ResearchProposal[];
+  attention: ResearchAttentionItem[];
   sources: ResearchSource[];
   timeZone: string;
   canWrite: boolean;
   canQualify: boolean;
   canContribute: boolean;
+  canReview: boolean;
 }) {
-  const [view, setView] = useState<"requirements" | "specifications" | "reviews">(
-    "requirements",
-  );
+  const [view, setView] = useState<
+    "requirements" | "specifications" | "reviews" | "attention"
+  >("requirements");
 
   return (
     <div className={ui.stack}>
@@ -414,8 +423,28 @@ export function ResearchWorkspace({
         >
           Reviews
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "attention"}
+          className={view === "attention" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => setView("attention")}
+        >
+          Attention
+        </button>
       </div>
-      {view === "reviews" ? (
+      {view === "attention" ? (
+        <AttentionWorkspace
+          projectId={projectId}
+          products={products}
+          requirements={requirements}
+          proposals={proposals}
+          attention={attention}
+          sources={sources}
+          timeZone={timeZone}
+          canReview={canReview}
+        />
+      ) : view === "reviews" ? (
         <ReviewWorkspace
           projectId={projectId}
           products={products}
