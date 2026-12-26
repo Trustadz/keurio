@@ -12,8 +12,9 @@ import {
 import {
   countProjectOwners,
   getProjectRole,
-  getUserById,
+  getPrincipal,
   grantProjectRole,
+  listEnabledAgents,
   listEnabledUsers,
   listGrantsForPrincipal,
   listProjectGrants,
@@ -74,7 +75,12 @@ export interface ProjectDetail extends ProjectSummary {
   purchases: PurchaseRecordDto[];
   activity: ActivityItem[];
   grants: ProjectGrantDto[] | null;
-  shareableUsers: Array<{ id: string; name: string; email: string; role: "user" | "admin" }> | null;
+  shareableUsers: Array<{
+    id: string;
+    name: string;
+    email: string | null;
+    role: "user" | "admin" | null;
+  }> | null;
 }
 
 export interface ProjectListOptions {
@@ -99,6 +105,7 @@ function summarizeProject(
   role: ProjectRole,
   products: ProductDto[],
   wishlist: WishlistIntentDto | null,
+  scopes?: readonly Permission[],
 ): ProjectSummary {
   return {
     project: {
@@ -106,7 +113,7 @@ function summarizeProject(
       // Never expose raw global rank; ordering is carried by the array itself.
     },
     role,
-    permissions: permissionsFor(role),
+    permissions: permissionsFor(role, scopes),
     products,
     wishlist,
   };
@@ -161,6 +168,7 @@ export async function listProjects(
       roleByProject.get(row.id) as ProjectRole,
       productsByProject.get(row.id) ?? [],
       intentByProject.get(row.id) ?? null,
+      actor.scopes,
     ),
   );
 }
@@ -181,19 +189,31 @@ export async function getProjectDetail(
   const wishlist = await getWishlistIntent(db, projectId);
   const purchases = await listPurchaseRecordsForProject(db, projectId);
   const activity = await listActivityForProjects(db, [projectId], 200);
-  const permissions = permissionsFor(role);
+  const permissions = permissionsFor(role, actor.scopes);
 
   let grants: ProjectGrantDto[] | null = null;
   let shareableUsers: ProjectDetail["shareableUsers"] = null;
   if (permissions["project.access"]) {
     grants = await listProjectGrants(db, projectId);
-    const shareable = await listEnabledUsers(db, grants.map((grant) => grant.principalId));
-    shareableUsers = shareable.map((user) => ({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    }));
+    const grantedIds = grants.map((grant) => grant.principalId);
+    const [shareableUsersList, shareableAgents] = await Promise.all([
+      listEnabledUsers(db, grantedIds),
+      listEnabledAgents(db, grantedIds),
+    ]);
+    shareableUsers = [
+      ...shareableUsersList.map((user) => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      })),
+      ...shareableAgents.map((agent) => ({
+        id: agent.id,
+        name: agent.name,
+        email: null,
+        role: null,
+      })),
+    ];
   }
 
   return {
@@ -542,7 +562,7 @@ export async function grantProjectAccess(
 ): Promise<void> {
   await requireProjectPermission(db, actor, projectId, "project.access");
   const current = await getProjectRole(db, projectId, userId);
-  const target = await getUserById(db, userId);
+  const target = await getPrincipal(db, userId);
   if (!target) throw new AppError("not_found", "Account not found");
   if (current === role) return;
   if (current === "owner" && role !== "owner") {
@@ -563,8 +583,8 @@ export async function grantProjectAccess(
       targetType: "user",
       targetId: userId,
       actor: actorRef(actor),
-      previousValues: current ? { role: current, targetName: target.name } : null,
-      newValues: { role, targetName: target.name },
+      previousValues: current ? { role: current, targetName: target.displayName } : null,
+      newValues: { role, targetName: target.displayName },
       reason: reason ?? null,
     });
   });
@@ -579,7 +599,7 @@ export async function revokeProjectAccess(
   await requireProjectPermission(db, actor, projectId, "project.access");
   const current = await getProjectRole(db, projectId, userId);
   if (!current) throw new AppError("not_found", "That account does not have access");
-  const target = await getUserById(db, userId);
+  const target = await getPrincipal(db, userId);
   if (current === "owner") {
     const owners = await countProjectOwners(db, projectId);
     if (owners <= 1) throw new AppError("invalid_state", "Keari needs at least one project owner");
@@ -593,7 +613,7 @@ export async function revokeProjectAccess(
       targetType: "user",
       targetId: userId,
       actor: actorRef(actor),
-      previousValues: { role: current, targetName: target?.name ?? null },
+      previousValues: { role: current, targetName: target?.displayName ?? null },
       reason: reason ?? null,
     });
   });
@@ -603,13 +623,24 @@ export async function listShareableUsers(actor: ApplicationActor, projectId: str
   await requireProjectPermission(db, actor, projectId, "project.access");
   const grants = await listProjectGrants(db, projectId);
   const grantedIds = new Set(grants.map((grant) => grant.principalId));
-  const users = await listEnabledUsers(db, [...grantedIds]);
-  return users.map((user) => ({
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  }));
+  const [users, agents] = await Promise.all([
+    listEnabledUsers(db, [...grantedIds]),
+    listEnabledAgents(db, [...grantedIds]),
+  ]);
+  return [
+    ...users.map((user) => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    })),
+    ...agents.map((agent) => ({
+      id: agent.id,
+      name: agent.name,
+      email: null,
+      role: null,
+    })),
+  ];
 }
 
 export async function addComment(

@@ -25,8 +25,10 @@ are implemented. Sourced product specification claims, field labels,
 field-equivalence linking/unlinking and specification comparison with product
 selection and conflict flags are implemented. Sourced product/project reviews
 with observations, limitations, source links, inline title editing and archive
-are implemented. Remaining M2 work: proposals/attention, agent credentials/API
-and MCP.
+are implemented. Admin-managed agent identities, scoped hashed bearer tokens,
+project sharing with agents and a read/write research API (context, products,
+specs, reviews) are implemented. Remaining M2 work: proposals/attention,
+configurable project-role permission collections and MCP.
 
 - Project-level free-text MoSCoW, manual qualification matrix with conflicts/uncertainty and notes; product specs with sources and side-by-side comparison, manual linking of equivalents, reviews.
 - Authenticated API and independent agents with revocable scoped tokens; reusable use cases, sourced manual/imported research, qualification suggestions and candidate proposal feed. Admin can configure a role's fixed permission collection.

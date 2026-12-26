@@ -74,7 +74,7 @@ export async function listWishlist(actor: ApplicationActor): Promise<WishlistEnt
     return {
       project,
       role,
-      permissions: permissionsFor(role),
+      permissions: permissionsFor(role, actor.scopes),
       intent,
       products: productsByProject.get(project.id) ?? [],
       purchases: purchasesByProject.get(project.id) ?? [],

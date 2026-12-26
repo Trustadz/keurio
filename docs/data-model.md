@@ -18,6 +18,8 @@ Relationships use IDs and public DTOs across module boundaries. Logical ownershi
 
 ## Identity
 
+- **AgentToken:** agent principal, token name, SHA-256 hash, fixed permission scopes, creator, created/revoked/last-used timestamps. Token secrets are never stored. Effective permission is the project role intersected with token scopes. Agent identities are principals of kind `agent`; they are shared into projects like humans but cannot receive app-admin rights.
+
 - **Principal:** ID, kind (human, agent, system), display name, enabled/disabled, timestamps. Human login mapping managed by authentication library; agents use separately issued credentials. System actor not selectable by ordinary user. No shared agent-human credential.
 - **ServiceCredential:** principal ID, label, hashed secret, revocation/expiry metadata, timestamps. Raw value displayed only at creation if applicable.
 - **App role:** Admin/User for humans; service identity can receive explicitly configured capabilities. No implicit private-project read from app administration.

@@ -1,4 +1,5 @@
-import { index, timestamp, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { index, jsonb, timestamp, text, uniqueIndex } from "drizzle-orm/pg-core";
+import type { Permission } from "./roles";
 import {
   account,
   identitySchema,
@@ -64,5 +65,29 @@ export const projectGrant = identitySchema.table(
   (table) => [
     uniqueIndex("project_grant_project_principal_idx").on(table.projectId, table.principalId),
     index("project_grant_principal_idx").on(table.principalId),
+  ],
+);
+
+export const agentToken = identitySchema.table(
+  "agent_token",
+  {
+    id: text("id").primaryKey(),
+    principalId: text("principal_id")
+      .notNull()
+      .references(() => principal.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    scopes: jsonb("scopes").$type<Permission[]>().notNull(),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => principal.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("agent_token_hash_idx").on(table.tokenHash),
+    index("agent_token_principal_idx").on(table.principalId),
+    index("agent_token_created_by_idx").on(table.createdBy),
   ],
 );

@@ -25,6 +25,12 @@ export const productCaptureSchema = z.object({
   targetCurrency: optionalMoney,
 });
 
+export const agentCreateSchema = z.object({
+  name: z.string().min(1),
+  tokenName: z.string().min(1),
+  scopes: z.array(z.string().min(1)).min(1),
+});
+
 export const projectUpdateSchema = z.object({
   title: z.string().optional(),
   description: optionalText,

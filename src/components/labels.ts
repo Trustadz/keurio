@@ -85,3 +85,28 @@ export const QUALIFICATION_STATUS_LABELS: Record<QualificationStatus, string> = 
   not_met: "Not met",
   unknown: "Unknown",
 };
+
+export const PERMISSION_LABELS: Record<string, string> = {
+  "project.read": "Read project",
+  "project.edit": "Edit project",
+  "project.priority": "Change priority",
+  "project.workflow": "Change workflow",
+  "project.archive": "Archive project",
+  "project.access": "Share project",
+  "product.read": "Read products",
+  "product.manage": "Add/edit products",
+  "product.select": "Select/reject products",
+  "requirement.read": "Read requirements",
+  "requirement.write": "Edit requirements",
+  "qualification.write": "Qualify products",
+  "research.contribute": "Add research/facts/reviews",
+  "research.review": "Review research",
+  "offer.read": "Read offers",
+  "offer.manage": "Manage offers",
+  "offer.monitor": "Monitor offers",
+  "purchase.record": "Record purchases",
+  "purchase.correct": "Correct purchases",
+  "wishlist.manage": "Manage wishlist",
+  "activity.read": "Read activity",
+  "activity.comment": "Comment",
+};

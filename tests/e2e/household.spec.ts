@@ -545,3 +545,97 @@ test("reviews are sourced, editable and archivable", async ({ browser }) => {
 
   await admin.context.close();
 });
+
+test("agent tokens can read context, contribute a fact, and be revoked", async ({
+  browser,
+  request,
+}) => {
+  const admin = await adminPage(browser);
+  const { page } = admin;
+  page.on("dialog", (dialog) => void dialog.accept());
+
+  const agentName = unique("E2E Agent");
+  await page.goto(`${APP_URL}/settings/agents`);
+  await page.locator("#agent-name").fill(agentName);
+  await page.locator("#agent-token-name").fill("E2E token");
+  await page.getByRole("button", { name: "Create agent" }).click();
+  await expect(page.getByText("Agent token", { exact: true })).toBeVisible();
+  const token = (await page.locator("pre").last().textContent())?.trim();
+  if (!token?.startsWith("keari_agent_")) throw new Error(`No agent token in page: ${token}`);
+
+  const projectTitle = unique("Agent project");
+  await page.goto(APP_URL);
+  await captureProject(page, projectTitle);
+  await page.getByRole("link", { name: projectTitle }).first().click();
+  await page.waitForURL("**/projects/*");
+  const projectId = page.url().split("/projects/")[1];
+  const projectUrl = page.url();
+
+  const productName = unique("Agent-visible product");
+  await page.getByRole("button", { name: "Add product" }).click();
+  const productDialog = page.locator("dialog[open]");
+  await productDialog.getByLabel("Name").fill(productName);
+  await productDialog.getByRole("button", { name: "Add product" }).click();
+  await expect(page.getByRole("link", { name: productName })).toBeVisible();
+
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.locator("#share-user").selectOption({ label: `${agentName} (agent)` });
+  await page.locator("#share-role").selectOption("researcher");
+  await page.getByRole("button", { name: "Add to project" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+
+  const headers = { Authorization: `Bearer ${token}` };
+  const contextResponse = await request.get(`${APP_URL}/api/agent/v1/projects/${projectId}`, {
+    headers,
+  });
+  expect(contextResponse.status()).toBe(200);
+  const contextPayload = await contextResponse.json();
+  expect(contextPayload.data.project.project.title).toBe(projectTitle);
+  expect(contextPayload.data.research).not.toBeNull();
+  const productId = contextPayload.data.project.products[0]?.id;
+  expect(productId).toBeTruthy();
+
+  const productResponse = await request.post(
+    `${APP_URL}/api/agent/v1/projects/${projectId}/products`,
+    {
+      headers,
+      data: { name: "Agent-suggested product", sourceUrl: "https://example.com/agent-product" },
+    },
+  );
+  expect(productResponse.status()).toBe(200);
+
+  const specResponse = await request.post(
+    `${APP_URL}/api/agent/v1/projects/${projectId}/specifications`,
+    {
+      headers,
+      data: {
+        productId,
+        label: "Agent panel",
+        value: "OLED",
+        source: { url: "https://example.com/agent-source", title: "Agent source" },
+      },
+    },
+  );
+  expect(specResponse.status()).toBe(200);
+
+  const forbiddenResponse = await request.post(
+    `${APP_URL}/api/agent/v1/projects/${projectId}/requirements`,
+    { headers, data: { text: "Agent must not add", moscow: "must" } },
+  );
+  expect(forbiddenResponse.status()).toBe(404);
+
+  const adminResponse = await request.get(`${APP_URL}/api/v1/settings/agents`);
+  expect(adminResponse.status()).toBe(401);
+
+  await page.goto(projectUrl);
+  await page.goto(`${APP_URL}/settings/agents`);
+  await page.getByRole("button", { name: "Revoke" }).click();
+  await expect(page.getByText("Revoked", { exact: true })).toBeVisible();
+
+  const revokedResponse = await request.get(
+    `${APP_URL}/api/agent/v1/projects/${projectId}`,
+    { headers },
+  );
+  expect(revokedResponse.status()).toBe(401);
+  await admin.context.close();
+});

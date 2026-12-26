@@ -15,9 +15,10 @@ dependency on, Kapo.
 M0 and M1 of the [roadmap](docs/roadmap.md) are implemented. M2 is in progress:
 project requirements with MoSCoW, the manual qualification matrix, sourced
 product specifications, manual field-equivalence linking, specification
-comparison and sourced reviews are implemented. Research proposals/attention,
-agent identities/tokens, authenticated API and MCP remain. M3 (offers and price
-monitoring) and M4 (release hardening) are not implemented.
+comparison, sourced reviews and agent identities/tokens with a bearer research
+API are implemented. Research proposals/attention, configurable project-role
+permission collections and MCP remain. M3 (offers and price monitoring) and M4
+(release hardening) are not implemented.
 
 Implemented in this repository:
 
@@ -51,6 +52,13 @@ Implemented in this repository:
 - Sourced product/project reviews with title, summary, observations,
   limitations, publisher, retrieval date, source link, inline title editing and
   archive.
+- Admin-managed agent identities with revocable, hashed, scoped tokens; project
+  owners can grant agents project roles; the effective permission set is the
+  intersection of the project role and token scopes.
+- Bearer-authenticated agent API for reading accessible projects/context,
+  adding products, sourced specifications and reviews. Agents cannot call admin
+  APIs, edit requirements/qualifications, select/reject products or change
+  project workflow/priority.
 - Archive/restore, search within accessible projects, account settings, admin
   account management and passkey management.
 - Inline click-to-edit for project titles, product names and the account display
@@ -65,9 +73,8 @@ Implemented in this repository:
 
 Not implemented (planned later):
 
-- Research proposals/attention (remaining M2).
-- Agent identities, revocable scoped tokens, the authenticated research API and
-  MCP tools (remaining M2).
+- Research proposals/attention, configurable project-role permission
+  collections and MCP tools (remaining M2).
 - Retailer offers, extraction rules, monitoring, verification and price charts
   (M3). The [M0 extraction spike](spikes/extraction/README.md) is a disposable
   feasibility test, not monitoring.
@@ -221,6 +228,27 @@ docker compose -f compose.yaml -f compose.test.yaml up -d --build
 Never use this overlay with real household data. The automated test-env E2E uses
 the same isolated test database as the other E2E tests. The test-only accounts
 use `test-admin@keari.local` and `test-member@keari.local`.
+
+## Agent API
+
+Administrators create agent identities and one-time-visible bearer tokens under
+**Settings → Agents**. The token scopes are checked together with the project
+grant. A project owner then grants the agent a project role from the project
+Share dialog. Agents have no app-admin rights.
+
+```text
+GET  /api/agent/v1/projects
+GET  /api/agent/v1/projects/{projectId}
+POST /api/agent/v1/projects/{projectId}/products
+POST /api/agent/v1/projects/{projectId}/specifications
+POST /api/agent/v1/projects/{projectId}/reviews
+```
+
+The token is sent as `Authorization: Bearer <token>`. Tokens are stored only as
+SHA-256 hashes, can be revoked, and have no implicit access to projects. The
+token scope and project role must both permit the operation. The API intentionally
+does not expose requirement, qualification, selection, workflow, priority or
+admin mutations. Proposal submission and MCP tools are still upcoming.
 
 ## Local development
 

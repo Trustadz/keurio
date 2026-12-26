@@ -44,7 +44,9 @@ import {
   removeWishlist,
   setWishlist,
 } from "@/application/wishlist";
-import { findValidEnrollmentToken } from "@/modules/identity/public";
+import { authenticateAgentToken, findValidEnrollmentToken } from "@/modules/identity/public";
+import { createAgent, listAgents, revokeAgentToken } from "@/application/agents";
+import { actorFromAgent } from "@/application/actor";
 import { getProjectImage, getProductImage, uploadImage } from "@/application/media";
 import {
   addRequirement,
@@ -682,5 +684,72 @@ describe("reviews", () => {
     const activity = await getActivityFeed(owner.actor);
     expect(activity.some((item) => item.event?.eventType === "review.created")).toBe(true);
     expect(activity.some((item) => item.event?.eventType === "review.archived")).toBe(true);
+  });
+});
+
+describe("agent tokens and scoped access", () => {
+  it("authenticates agent tokens, intersects token scopes with project roles, and supports revocation", async () => {
+    const admin = await human("admin");
+    const owner = await human();
+    const viewer = await human();
+    const { project, product } = await projectWithProduct(owner.actor);
+
+    const created = await createAgent(admin.actor, {
+      name: "Research agent",
+      tokenName: "primary",
+      scopes: [
+        "project.read",
+        "product.read",
+        "requirement.read",
+        "research.contribute",
+        "activity.read",
+      ],
+    });
+    expect(created.token.startsWith("keari_agent_")).toBe(true);
+    expect(created.agent.name).toBe("Research agent");
+    expect(created.agent.tokens[0]?.scopes).toContain("research.contribute");
+
+    await expect(
+      createAgent(viewer.actor, {
+        name: "Not allowed",
+        tokenName: "x",
+        scopes: ["project.read"],
+      }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+
+    const authenticated = await authenticateAgentToken(db, created.token);
+    expect(authenticated?.principal.id).toBe(created.agent.id);
+    const agentActor = actorFromAgent(authenticated!.principal, authenticated!.token.scopes);
+    expect(await listProjects(agentActor)).toHaveLength(0);
+
+    await grantProjectAccess(owner.actor, project.id, created.agent.id, "researcher");
+    const requirement = await addRequirement(owner.actor, project.id, {
+      text: "Agent must not edit",
+      moscow: "must",
+    });
+    const detail = await getProjectDetail(agentActor, project.id);
+    expect(detail.permissions["project.read"]).toBe(true);
+    expect(detail.permissions["research.contribute"]).toBe(true);
+    expect(detail.permissions["requirement.write"]).toBe(false);
+    expect(detail.permissions["qualification.write"]).toBe(false);
+
+    await addSpecification(agentActor, project.id, {
+      productId: product.id,
+      label: "Panel",
+      value: "OLED",
+      source: { url: "https://example.com/agent-source", title: "Agent source" },
+    });
+    await expect(
+      addRequirement(agentActor, project.id, { text: "Agent must not edit", moscow: "must" }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      setQualification(agentActor, requirement.id, product.id, { status: "met" }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+
+    const agents = await listAgents(admin.actor);
+    expect(agents.some((agent) => agent.id === created.agent.id)).toBe(true);
+    const tokenId = created.agent.tokens[0]!.id;
+    await revokeAgentToken(admin.actor, tokenId);
+    expect(await authenticateAgentToken(db, created.token)).toBeNull();
   });
 });

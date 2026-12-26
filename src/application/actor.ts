@@ -14,6 +14,7 @@ import { type Money, parseMoneyInput } from "@/shared/money";
 
 export interface ApplicationActor extends ActorRef {
   appRole: AppRole;
+  scopes?: readonly Permission[];
 }
 
 export function actorFromUser(user: UserDto): ApplicationActor {
@@ -22,6 +23,16 @@ export function actorFromUser(user: UserDto): ApplicationActor {
     kind: "human",
     displayName: user.name,
     appRole: user.role,
+  };
+}
+
+export function actorFromAgent(input: { id: string; displayName: string }, scopes: readonly Permission[]): ApplicationActor {
+  return {
+    id: input.id,
+    kind: "agent",
+    displayName: input.displayName,
+    appRole: "user",
+    scopes,
   };
 }
 
@@ -39,6 +50,9 @@ export function actorRef(actor: ApplicationActor): ActorRef {
 }
 
 export function requireAppAdmin(actor: ApplicationActor): void {
+  if (actor.kind === "agent") {
+    throw new AppError("forbidden", "Administrator access is required");
+  }
   if (actor.kind !== "system" && actor.appRole !== "admin") {
     throw new AppError("forbidden", "Administrator access is required");
   }
@@ -57,7 +71,7 @@ export async function requireProjectPermission(
 ): Promise<ProjectRole> {
   const role = await getProjectRole(executor, projectId, actor.id);
   if (!role) throw new AppError("not_found", "Project not found");
-  if (!hasPermission(role, permission)) {
+  if (!hasPermission(role, permission) || (actor.scopes && !actor.scopes.includes(permission))) {
     throw new AppError("forbidden", "You do not have permission to do that in this project");
   }
   return role;
@@ -65,30 +79,33 @@ export async function requireProjectPermission(
 
 export function permissionsFor(
   role: ProjectRole,
+  scopes?: readonly Permission[],
 ): Record<Permission, boolean> {
+  const allowed = (permission: Permission) =>
+    hasPermission(role, permission) && (!scopes || scopes.includes(permission));
   return {
-    "project.read": hasPermission(role, "project.read"),
-    "project.edit": hasPermission(role, "project.edit"),
-    "project.priority": hasPermission(role, "project.priority"),
-    "project.workflow": hasPermission(role, "project.workflow"),
-    "project.archive": hasPermission(role, "project.archive"),
-    "project.access": hasPermission(role, "project.access"),
-    "product.read": hasPermission(role, "product.read"),
-    "product.manage": hasPermission(role, "product.manage"),
-    "product.select": hasPermission(role, "product.select"),
-    "requirement.read": hasPermission(role, "requirement.read"),
-    "requirement.write": hasPermission(role, "requirement.write"),
-    "qualification.write": hasPermission(role, "qualification.write"),
-    "research.contribute": hasPermission(role, "research.contribute"),
-    "research.review": hasPermission(role, "research.review"),
-    "offer.read": hasPermission(role, "offer.read"),
-    "offer.manage": hasPermission(role, "offer.manage"),
-    "offer.monitor": hasPermission(role, "offer.monitor"),
-    "purchase.record": hasPermission(role, "purchase.record"),
-    "purchase.correct": hasPermission(role, "purchase.correct"),
-    "wishlist.manage": hasPermission(role, "wishlist.manage"),
-    "activity.read": hasPermission(role, "activity.read"),
-    "activity.comment": hasPermission(role, "activity.comment"),
+    "project.read": allowed("project.read"),
+    "project.edit": allowed("project.edit"),
+    "project.priority": allowed("project.priority"),
+    "project.workflow": allowed("project.workflow"),
+    "project.archive": allowed("project.archive"),
+    "project.access": allowed("project.access"),
+    "product.read": allowed("product.read"),
+    "product.manage": allowed("product.manage"),
+    "product.select": allowed("product.select"),
+    "requirement.read": allowed("requirement.read"),
+    "requirement.write": allowed("requirement.write"),
+    "qualification.write": allowed("qualification.write"),
+    "research.contribute": allowed("research.contribute"),
+    "research.review": allowed("research.review"),
+    "offer.read": allowed("offer.read"),
+    "offer.manage": allowed("offer.manage"),
+    "offer.monitor": allowed("offer.monitor"),
+    "purchase.record": allowed("purchase.record"),
+    "purchase.correct": allowed("purchase.correct"),
+    "wishlist.manage": allowed("wishlist.manage"),
+    "activity.read": allowed("activity.read"),
+    "activity.comment": allowed("activity.comment"),
   };
 }
 

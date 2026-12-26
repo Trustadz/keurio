@@ -35,8 +35,8 @@ interface Grant {
 interface ShareableUser {
   id: string;
   name: string;
-  email: string;
-  role: "user" | "admin";
+  email: string | null;
+  role: "user" | "admin" | null;
 }
 
 function ProjectEditDialog({
@@ -342,7 +342,7 @@ function ShareDialog({
                     <option value="">—</option>
                     {shareable.map((user) => (
                       <option key={user.id} value={user.id}>
-                        {user.name} ({user.email})
+                        {user.email ? `${user.name} (${user.email})` : `${user.name} (agent)`}
                       </option>
                     ))}
                   </select>

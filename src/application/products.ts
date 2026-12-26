@@ -229,7 +229,7 @@ export async function getProductDetail(
     product,
     project: { id: project.id, title: project.title },
     role,
-    permissions: permissionsFor(role),
+    permissions: permissionsFor(role, actor.scopes),
     purchases,
     activity,
   };

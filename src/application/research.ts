@@ -132,7 +132,7 @@ export async function getResearchDetail(
   return {
     project,
     role,
-    permissions: permissionsFor(role),
+    permissions: permissionsFor(role, actor.scopes),
     requirements: requirements.map((requirement) => ({
       ...requirement,
       qualifications: (byRequirement.get(requirement.id) ?? []).map((qualification) => ({

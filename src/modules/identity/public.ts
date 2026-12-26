@@ -24,6 +24,19 @@ export {
   type ProjectGrantDto,
 } from "./grants";
 export {
+  authenticateAgentToken,
+  createAgent,
+  hashAgentToken,
+  listAgents,
+  listEnabledAgents,
+  revokeAgentToken,
+  touchAgentToken,
+  type AgentIdentityDto,
+  type AgentPrincipalRef,
+  type AgentTokenDto,
+  type AgentTokenWithPrincipal,
+} from "./agents";
+export {
   APP_ROLES,
   PERMISSIONS,
   PROJECT_ROLES,
@@ -42,6 +55,7 @@ export {
   countUsers,
   createUser,
   getUserByEmail,
+  getPrincipal,
   getUserById,
   issueEnrollmentLinkForUser,
   listUserPasskeys,
@@ -53,6 +67,7 @@ export {
   setUserDisabled,
   updateUserEmail,
   updateUserName,
+  type PrincipalDto,
   type UserDto,
 } from "./users";
 export { SYSTEM_ACTOR, SYSTEM_PRINCIPAL_ID } from "./system";

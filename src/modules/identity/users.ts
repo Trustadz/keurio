@@ -52,6 +52,26 @@ export async function getUserById(
   return row ? toUserDto(row) : null;
 }
 
+export interface PrincipalDto {
+  id: string;
+  kind: "human" | "agent" | "system";
+  displayName: string;
+}
+
+export async function getPrincipal(
+  executor: DatabaseExecutor,
+  principalId: string,
+): Promise<PrincipalDto | null> {
+  const [row] = await executor
+    .select()
+    .from(principal)
+    .where(eq(principal.id, principalId))
+    .limit(1);
+  return row
+    ? { id: row.id, kind: row.kind, displayName: row.displayName }
+    : null;
+}
+
 export async function getUserByEmail(
   executor: DatabaseExecutor,
   email: string,
