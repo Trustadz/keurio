@@ -276,3 +276,64 @@
     grid-template-columns: 1fr;
   }
 }
+
+.reviewForm {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.reviewForm .textarea {
+  min-height: 5rem;
+}
+
+.reviewGroupTitle {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.reviewCard {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 0.75rem;
+}
+
+.reviewHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.reviewTitle {
+  font-weight: 700;
+}
+
+.reviewMeta {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.reviewText {
+  margin: 0.45rem 0 0;
+  white-space: pre-wrap;
+}
+
+.reviewNote {
+  margin: 0.35rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 760px) {
+  .reviewForm {
+    grid-template-columns: 1fr;
+  }
+}

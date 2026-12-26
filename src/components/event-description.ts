@@ -143,6 +143,12 @@ export function describeEvent(event: ActivityEventView): { title: string; detail
           .filter(Boolean)
           .join(" · "),
       };
+    case "review.created":
+      return { title: "Added a review", detail: text(next.title) };
+    case "review.updated":
+      return { title: "Updated a review", detail: text(next.title) };
+    case "review.archived":
+      return { title: "Archived a review", detail: text(previous.title) };
     case "qualification.cleared":
       return {
         title: `Cleared the qualification for ${productName ?? "a product"}`,

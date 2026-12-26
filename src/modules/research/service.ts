@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { type DatabaseExecutor } from "@/platform/db";
 import { AppError } from "@/shared/errors";
-import { qualification, requirement, source, specEquivalence, specField, specification } from "./schema";
+import { qualification, requirement, review, source, specEquivalence, specField, specification } from "./schema";
 
 export const MOSCOW_VALUES = ["must", "should", "could", "wont"] as const;
 export type Moscow = (typeof MOSCOW_VALUES)[number];
@@ -71,6 +71,21 @@ export interface SpecificationDto {
   updatedAt: Date;
 }
 
+export interface ReviewDto {
+  id: string;
+  projectId: string;
+  productId: string | null;
+  sourceId: string;
+  title: string;
+  summary: string | null;
+  observations: string | null;
+  limitations: string | null;
+  archivedAt: Date | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface QualificationDto {
   id: string;
   projectId: string;
@@ -101,6 +116,10 @@ function toSpecEquivalenceDto(row: typeof specEquivalence.$inferSelect): SpecEqu
 }
 
 function toSpecificationDto(row: typeof specification.$inferSelect): SpecificationDto {
+  return row;
+}
+
+function toReviewDto(row: typeof review.$inferSelect): ReviewDto {
   return row;
 }
 
@@ -751,4 +770,148 @@ export async function renameSpecEquivalence(
     .returning();
   if (!updated) throw new AppError("not_found", "Equivalence not found");
   return toSpecEquivalenceDto(updated);
+}
+
+function validateReviewTitle(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) throw new AppError("validation", "Review title is required");
+  if (trimmed.length > 300) throw new AppError("validation", "Review title is too long");
+  return trimmed;
+}
+
+export async function getReview(executor: DatabaseExecutor, reviewId: string): Promise<ReviewDto | null> {
+  const [row] = await executor.select().from(review).where(eq(review.id, reviewId)).limit(1);
+  return row ? toReviewDto(row) : null;
+}
+
+export async function listReviews(
+  executor: DatabaseExecutor,
+  projectId: string,
+  options: { includeArchived?: boolean } = {},
+): Promise<ReviewDto[]> {
+  const condition = options.includeArchived
+    ? eq(review.projectId, projectId)
+    : and(eq(review.projectId, projectId), sql`${review.archivedAt} IS NULL`);
+  const rows = await executor
+    .select()
+    .from(review)
+    .where(condition)
+    .orderBy(asc(review.createdAt), asc(review.id));
+  return rows.map(toReviewDto);
+}
+
+export async function createReview(
+  executor: DatabaseExecutor,
+  input: {
+    projectId: string;
+    productId: string | null;
+    title: string;
+    summary?: string | null;
+    observations?: string | null;
+    limitations?: string | null;
+    source: {
+      url: string;
+      title?: string | null;
+      publisher?: string | null;
+      retrievedAt?: string | null;
+      note?: string | null;
+    };
+    createdBy: string;
+  },
+): Promise<ReviewDto> {
+  const sourceRow = await createSource(executor, {
+    projectId: input.projectId,
+    productId: input.productId,
+    url: input.source.url,
+    title: input.source.title,
+    publisher: input.source.publisher,
+    retrievedAt: input.source.retrievedAt,
+    note: input.source.note,
+    createdBy: input.createdBy,
+  });
+  const id = randomUUID();
+  await executor.insert(review).values({
+    id,
+    projectId: input.projectId,
+    productId: input.productId,
+    sourceId: sourceRow.id,
+    title: validateReviewTitle(input.title),
+    summary: normalizeOptional(input.summary, "Review summary", 4000),
+    observations: normalizeOptional(input.observations, "Review observations", 8000),
+    limitations: normalizeOptional(input.limitations, "Review limitations", 4000),
+    createdBy: input.createdBy,
+  });
+  return (await getReview(executor, id)) as ReviewDto;
+}
+
+export async function updateReview(
+  executor: DatabaseExecutor,
+  reviewId: string,
+  input: {
+    title?: string;
+    summary?: string | null;
+    observations?: string | null;
+    limitations?: string | null;
+    source?: {
+      url: string;
+      title?: string | null;
+      publisher?: string | null;
+      retrievedAt?: string | null;
+      note?: string | null;
+    } | null;
+  },
+): Promise<ReviewDto> {
+  const before = await getReview(executor, reviewId);
+  if (!before) throw new AppError("not_found", "Review not found");
+  const values: Partial<typeof review.$inferInsert> = {};
+  if (input.title !== undefined) values.title = validateReviewTitle(input.title);
+  if (input.summary !== undefined) values.summary = normalizeOptional(input.summary, "Review summary", 4000);
+  if (input.observations !== undefined) {
+    values.observations = normalizeOptional(input.observations, "Review observations", 8000);
+  }
+  if (input.limitations !== undefined) {
+    values.limitations = normalizeOptional(input.limitations, "Review limitations", 4000);
+  }
+  if (input.source !== undefined) {
+    if (!input.source || !input.source.url.trim()) {
+      throw new AppError("validation", "Source URL is required");
+    }
+    const existing = await getSource(executor, before.sourceId);
+    if (existing) {
+      await executor
+        .update(source)
+        .set({
+          url: normalizeSourceUrl(input.source.url),
+          title: normalizeOptional(input.source.title, "Source title", 300),
+          publisher: normalizeOptional(input.source.publisher, "Publisher", 200),
+          retrievedAt: parseRetrievedAt(input.source.retrievedAt),
+          note: normalizeOptional(input.source.note, "Source note", 2000),
+        })
+        .where(eq(source.id, existing.id));
+    }
+  }
+  if (Object.keys(values).length === 0) return before;
+  const [updated] = await executor
+    .update(review)
+    .set(values)
+    .where(eq(review.id, reviewId))
+    .returning();
+  if (!updated) throw new AppError("not_found", "Review not found");
+  return toReviewDto(updated);
+}
+
+export async function archiveReview(
+  executor: DatabaseExecutor,
+  reviewId: string,
+): Promise<ReviewDto> {
+  const before = await getReview(executor, reviewId);
+  if (!before) throw new AppError("not_found", "Review not found");
+  if (before.archivedAt) return before;
+  const [updated] = await executor
+    .update(review)
+    .set({ archivedAt: new Date() })
+    .where(eq(review.id, reviewId))
+    .returning();
+  if (!updated) throw new AppError("not_found", "Review not found");
+  return toReviewDto(updated);
 }

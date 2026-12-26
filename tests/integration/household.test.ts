@@ -48,10 +48,13 @@ import { findValidEnrollmentToken } from "@/modules/identity/public";
 import { getProjectImage, getProductImage, uploadImage } from "@/application/media";
 import {
   addRequirement,
+  addReview,
   addSpecification,
   archiveRequirement,
+  archiveReview,
   archiveSpecification,
   changeRequirement,
+  changeReview,
   changeSpecification,
   getResearchDetail,
   linkSpecFields,
@@ -611,5 +614,73 @@ describe("specifications and field equivalence", () => {
     const activity = await getActivityFeed(owner.actor);
     expect(activity.some((item) => item.event?.eventType === "specification.created")).toBe(true);
     expect(activity.some((item) => item.event?.eventType === "spec_field.linked")).toBe(true);
+  });
+});
+
+describe("reviews", () => {
+  it("records sourced reviews for products and projects, keeps history and checks permission", async () => {
+    const owner = await human();
+    const viewer = await human();
+    const stranger = await human();
+    const { project, product } = await projectWithProduct(owner.actor);
+    await grantProjectAccess(owner.actor, project.id, viewer.user.id, "viewer");
+
+    const productReview = await addReview(owner.actor, project.id, {
+      productId: product.id,
+      title: "Independent TV review",
+      summary: "Strong picture, average sound.",
+      observations: "Tested in a bright room.",
+      limitations: "Short test period.",
+      source: {
+        url: "https://example.com/review",
+        title: "Example review",
+        publisher: "Example",
+        retrievedAt: "2026-12-26",
+      },
+    });
+    const projectReview = await addReview(owner.actor, project.id, {
+      title: "Living room context",
+      summary: "The room faces north.",
+      source: {
+        url: "https://example.com/context",
+        title: "Room notes",
+      },
+    });
+
+    await expect(
+      addReview(viewer.actor, project.id, {
+        title: "No",
+        source: { url: "https://example.com/no" },
+      }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      addReview(stranger.actor, project.id, {
+        title: "No",
+        source: { url: "https://example.com/no" },
+      }),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    let detail = await getResearchDetail(viewer.actor, project.id);
+    expect(detail.reviews).toHaveLength(2);
+    expect(detail.reviews.find((item) => item.id === productReview.id)?.productId).toBe(product.id);
+    expect(detail.reviews.find((item) => item.id === projectReview.id)?.productId).toBeNull();
+    expect(detail.sources.some((source) => source.url === "https://example.com/review")).toBe(true);
+
+    const updated = await changeReview(owner.actor, productReview.id, {
+      title: "Updated review",
+      observations: "Retested in a dark room.",
+      source: { url: "https://example.com/review-2", title: "Updated source" },
+    });
+    expect(updated.title).toBe("Updated review");
+    expect(updated.observations).toBe("Retested in a dark room.");
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.sources.some((source) => source.url === "https://example.com/review-2")).toBe(true);
+
+    await archiveReview(owner.actor, productReview.id);
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.reviews).toHaveLength(1);
+    const activity = await getActivityFeed(owner.actor);
+    expect(activity.some((item) => item.event?.eventType === "review.created")).toBe(true);
+    expect(activity.some((item) => item.event?.eventType === "review.archived")).toBe(true);
   });
 });

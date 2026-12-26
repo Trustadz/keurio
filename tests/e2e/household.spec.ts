@@ -487,3 +487,61 @@ test("specifications with sources compare and link equivalent fields", async ({ 
 
   await admin.context.close();
 });
+
+test("reviews are sourced, editable and archivable", async ({ browser }) => {
+  const admin = await adminPage(browser);
+  const { page } = admin;
+  page.on("dialog", (dialog) => void dialog.accept());
+
+  const projectTitle = unique("Review project");
+  await captureProject(page, projectTitle);
+  await page.getByRole("link", { name: projectTitle }).first().click();
+  await page.waitForURL("**/projects/*");
+
+  const productName = unique("Reviewed product");
+  await page.getByRole("button", { name: "Add product" }).click();
+  const productDialog = page.locator("dialog[open]");
+  await productDialog.getByLabel("Name").fill(productName);
+  await productDialog.getByRole("button", { name: "Add product" }).click();
+  await expect(page.getByRole("link", { name: productName })).toBeVisible();
+
+  await page.getByRole("link", { name: "Research", exact: true }).click();
+  await page.waitForURL("**/research");
+  await page.getByRole("tab", { name: "Reviews" }).click();
+
+  await page.locator("summary", { hasText: /^Add review$/ }).click();
+  await page.locator("#review-product").selectOption({ label: productName });
+  await page.locator("#review-title").fill("Independent review");
+  await page.locator("#review-source-url").fill("https://example.com/review");
+  await page.locator("#review-source-title").fill("Example review");
+  await page.locator("#review-publisher").fill("Example publisher");
+  await page.locator("#review-retrieved").fill("2026-12-26");
+  await page.locator("#review-summary").fill("Strong picture, average sound.");
+  await page.locator("#review-observations").fill("Tested in a bright room.");
+  await page.locator("#review-limitations").fill("Short test period.");
+  await page
+    .locator("form")
+    .filter({ has: page.locator("#review-title") })
+    .locator('button[type="submit"]')
+    .click();
+
+  await expect(page.getByText("Independent review", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Example review" })).toBeVisible();
+  await expect(page.getByText("Strong picture, average sound.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit review title" }).click();
+  await page
+    .getByRole("textbox", { name: "review title", exact: true })
+    .fill("Updated review");
+  await page
+    .getByRole("textbox", { name: "review title", exact: true })
+    .press("Enter");
+  await expect(page.getByRole("button", { name: "Edit review title" })).toHaveText(
+    "Updated review",
+  );
+
+  await page.getByRole("button", { name: "Archive Updated review" }).click();
+  await expect(page.getByText("No reviews.", { exact: true })).toBeVisible();
+
+  await admin.context.close();
+});

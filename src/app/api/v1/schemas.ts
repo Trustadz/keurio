@@ -138,6 +138,33 @@ export const specFieldLinkSchema = z.object({
   reason: optionalText,
 });
 
+const reviewSourceSchema = z.object({
+  url: z.string().min(1),
+  title: optionalText,
+  publisher: optionalText,
+  retrievedAt: optionalText,
+  note: optionalText,
+});
+
+export const reviewCreateSchema = z.object({
+  productId: optionalText,
+  title: z.string().min(1),
+  summary: optionalText,
+  observations: optionalText,
+  limitations: optionalText,
+  source: reviewSourceSchema,
+  reason: optionalText,
+});
+
+export const reviewUpdateSchema = z.object({
+  title: z.string().min(1).optional(),
+  summary: optionalText,
+  observations: optionalText,
+  limitations: optionalText,
+  source: reviewSourceSchema.nullable().optional(),
+  reason: optionalText,
+});
+
 export const specEquivalenceRenameSchema = z.object({
   label: z.string().min(1),
   reason: optionalText,

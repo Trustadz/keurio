@@ -113,6 +113,33 @@ export const specification = researchSchema.table(
   ],
 );
 
+export const review = researchSchema.table(
+  "review",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").notNull(),
+    productId: text("product_id"),
+    sourceId: text("source_id").notNull(),
+    title: text("title").notNull(),
+    summary: text("summary"),
+    observations: text("observations"),
+    limitations: text("limitations"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("research_review_project_idx").on(table.projectId),
+    index("research_review_product_idx").on(table.productId),
+    index("research_review_source_idx").on(table.sourceId),
+    index("research_review_created_by_idx").on(table.createdBy),
+  ],
+);
+
 export const qualification = researchSchema.table(
   "qualification",
   {

@@ -8,12 +8,14 @@ import type {
   ResearchProduct,
   ResearchRequirement,
   ResearchSource,
+  ResearchReview,
   ResearchSpecEquivalence,
   ResearchSpecField,
   ResearchSpecification,
 } from "./research-types";
 import { apiRequest } from "./api";
 import { InlineText } from "./InlineText";
+import { ReviewWorkspace } from "./ReviewWorkspace";
 import { SpecificationWorkspace } from "./SpecificationWorkspace";
 import {
   MOSCOW_LABELS,
@@ -358,7 +360,9 @@ export function ResearchWorkspace({
   specifications,
   specFields,
   specEquivalences,
+  reviews,
   sources,
+  timeZone,
   canWrite,
   canQualify,
   canContribute,
@@ -369,12 +373,16 @@ export function ResearchWorkspace({
   specifications: ResearchSpecification[];
   specFields: ResearchSpecField[];
   specEquivalences: ResearchSpecEquivalence[];
+  reviews: ResearchReview[];
   sources: ResearchSource[];
+  timeZone: string;
   canWrite: boolean;
   canQualify: boolean;
   canContribute: boolean;
 }) {
-  const [view, setView] = useState<"requirements" | "specifications">("requirements");
+  const [view, setView] = useState<"requirements" | "specifications" | "reviews">(
+    "requirements",
+  );
 
   return (
     <div className={ui.stack}>
@@ -397,8 +405,26 @@ export function ResearchWorkspace({
         >
           Specifications
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "reviews"}
+          className={view === "reviews" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => setView("reviews")}
+        >
+          Reviews
+        </button>
       </div>
-      {view === "specifications" ? (
+      {view === "reviews" ? (
+        <ReviewWorkspace
+          projectId={projectId}
+          products={products}
+          reviews={reviews}
+          sources={sources}
+          timeZone={timeZone}
+          canContribute={canContribute}
+        />
+      ) : view === "specifications" ? (
         <SpecificationWorkspace
           projectId={projectId}
           products={products}

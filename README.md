@@ -14,9 +14,9 @@ dependency on, Kapo.
 
 M0 and M1 of the [roadmap](docs/roadmap.md) are implemented. M2 is in progress:
 project requirements with MoSCoW, the manual qualification matrix, sourced
-product specifications, manual field-equivalence linking and specification
-comparison are implemented. Reviews, research proposals/attention, agent
-identities/tokens, authenticated API and MCP remain. M3 (offers and price
+product specifications, manual field-equivalence linking, specification
+comparison and sourced reviews are implemented. Research proposals/attention,
+agent identities/tokens, authenticated API and MCP remain. M3 (offers and price
 monitoring) and M4 (release hardening) are not implemented.
 
 Implemented in this repository:
@@ -48,6 +48,9 @@ Implemented in this repository:
   source links/titles/publishers/dates, source-backed comparison, multiple
   claims per product/field (conflicts shown), and manual linking/unlinking of
   equivalent field labels while preserving original labels.
+- Sourced product/project reviews with title, summary, observations,
+  limitations, publisher, retrieval date, source link, inline title editing and
+  archive.
 - Archive/restore, search within accessible projects, account settings, admin
   account management and passkey management.
 - Inline click-to-edit for project titles, product names and the account display
@@ -62,7 +65,7 @@ Implemented in this repository:
 
 Not implemented (planned later):
 
-- Reviews and research proposals/attention (remaining M2).
+- Research proposals/attention (remaining M2).
 - Agent identities, revocable scoped tokens, the authenticated research API and
   MCP tools (remaining M2).
 - Retailer offers, extraction rules, monitoring, verification and price charts

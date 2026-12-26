@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { env } from "@/platform/env";
 import { actorFromUser } from "@/application/actor";
 import { getResearchDetail } from "@/application/research";
 import { getSessionUser } from "@/composition/session";
@@ -49,7 +50,9 @@ export default async function ResearchPage({
         specifications={detail.specifications}
         specFields={detail.specFields}
         specEquivalences={detail.specEquivalences}
+        reviews={detail.reviews}
         sources={detail.sources}
+        timeZone={env.timezone}
         canWrite={detail.permissions["requirement.write"]}
         canQualify={detail.permissions["qualification.write"]}
         canContribute={detail.permissions["research.contribute"]}

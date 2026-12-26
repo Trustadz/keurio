@@ -83,3 +83,18 @@ export interface ResearchSpecification {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface ResearchReview {
+  id: string;
+  projectId: string;
+  productId: string | null;
+  sourceId: string;
+  title: string;
+  summary: string | null;
+  observations: string | null;
+  limitations: string | null;
+  archivedAt: Date | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}

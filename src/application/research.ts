@@ -9,11 +9,14 @@ import {
 import { getProject, type ProjectDto } from "@/modules/projects/public";
 import {
   archiveRequirement as archiveRequirementModule,
+  archiveReview as archiveReviewModule,
   archiveSpecification as archiveSpecificationModule,
   createRequirement as createRequirementModule,
+  createReview as createReviewModule,
   createSpecification as createSpecificationModule,
   getQualification,
   getRequirement,
+  getReview,
   getSource,
   getSpecEquivalence,
   getSpecField,
@@ -21,6 +24,7 @@ import {
   linkSpecFields as linkSpecFieldsModule,
   listQualificationsForProject,
   listRequirements as listRequirementRows,
+  listReviews as listReviewRows,
   listSources as listSourceRows,
   listSpecEquivalences as listSpecEquivalenceRows,
   listSpecFields as listSpecFieldRows,
@@ -30,11 +34,13 @@ import {
   setQualification as setQualificationModule,
   unlinkSpecField as unlinkSpecFieldModule,
   updateRequirement as updateRequirementModule,
+  updateReview as updateReviewModule,
   updateSpecification as updateSpecificationModule,
   type Moscow,
   type QualificationDto,
   type QualificationStatus,
   type RequirementDto,
+  type ReviewDto,
   type SourceDto,
   type SpecEquivalenceDto,
   type SpecFieldDto,
@@ -67,6 +73,7 @@ export interface ResearchDetail {
   specifications: SpecificationDto[];
   specFields: SpecFieldDto[];
   specEquivalences: SpecEquivalenceDto[];
+  reviews: ReviewDto[];
   sources: SourceDto[];
 }
 
@@ -103,6 +110,7 @@ export async function getResearchDetail(
     specFields,
     specEquivalences,
     sources,
+    reviews,
   ] = await Promise.all([
     listRequirementRows(db, projectId),
     listProductsForProject(db, projectId),
@@ -111,6 +119,7 @@ export async function getResearchDetail(
     listSpecFieldRows(db, projectId),
     listSpecEquivalenceRows(db, projectId),
     listSourceRows(db, projectId),
+    listReviewRows(db, projectId),
   ]);
 
   const byRequirement = new Map<string, QualificationDto[]>();
@@ -135,6 +144,7 @@ export async function getResearchDetail(
     specifications,
     specFields,
     specEquivalences,
+    reviews,
     sources,
   };
 }
@@ -561,5 +571,148 @@ export async function renameSpecEquivalence(
       newValues: { label: updated.label },
     });
     return updated;
+  });
+}
+
+async function reviewAuditValues(
+  executor: Parameters<typeof getReview>[0],
+  reviewId: string,
+): Promise<Record<string, unknown>> {
+  const review = await getReview(executor, reviewId);
+  if (!review) return {};
+  const source = await getSource(executor, review.sourceId);
+  return {
+    title: review.title,
+    summary: review.summary,
+    observations: review.observations,
+    limitations: review.limitations,
+    sourceUrl: source?.url ?? null,
+    sourceTitle: source?.title ?? null,
+    publisher: source?.publisher ?? null,
+  };
+}
+
+export async function addReview(
+  actor: ApplicationActor,
+  projectId: string,
+  input: {
+    productId?: string | null;
+    title: string;
+    summary?: string | null;
+    observations?: string | null;
+    limitations?: string | null;
+    source: {
+      url: string;
+      title?: string | null;
+      publisher?: string | null;
+      retrievedAt?: string | null;
+      note?: string | null;
+    };
+    reason?: string | null;
+  },
+): Promise<ReviewDto> {
+  await requireProjectPermission(db, actor, projectId, "research.contribute");
+  const product = input.productId
+    ? await getProductInProject(db, projectId, input.productId)
+    : null;
+  if (input.productId && !product) throw new AppError("not_found", "Product not found");
+  return db.transaction(async (tx) => {
+    const created = await createReviewModule(tx, {
+      projectId,
+      productId: input.productId ?? null,
+      title: input.title,
+      summary: input.summary,
+      observations: input.observations,
+      limitations: input.limitations,
+      source: input.source,
+      createdBy: actor.id,
+    });
+    await recordAuditEvent(tx, {
+      eventType: "review.created",
+      scopeType: product ? "product" : "project",
+      projectId,
+      productId: product?.id ?? null,
+      targetType: "review",
+      targetId: created.id,
+      actor: actorRef(actor),
+      newValues: {
+        productName: product?.name ?? null,
+        ...(await reviewAuditValues(tx, created.id)),
+      },
+      reason: input.reason ?? null,
+    });
+    return created;
+  });
+}
+
+export async function changeReview(
+  actor: ApplicationActor,
+  reviewId: string,
+  input: {
+    title?: string;
+    summary?: string | null;
+    observations?: string | null;
+    limitations?: string | null;
+    source?: {
+      url: string;
+      title?: string | null;
+      publisher?: string | null;
+      retrievedAt?: string | null;
+      note?: string | null;
+    } | null;
+    reason?: string | null;
+  },
+): Promise<ReviewDto> {
+  const before = await getReview(db, reviewId);
+  if (!before) throw new AppError("not_found", "Review not found");
+  await requireProjectPermission(db, actor, before.projectId, "research.contribute");
+  const product = before.productId
+    ? await getProductInProject(db, before.projectId, before.productId)
+    : null;
+  const beforeValues = await reviewAuditValues(db, reviewId);
+  return db.transaction(async (tx) => {
+    const updated = await updateReviewModule(tx, reviewId, input);
+    const afterValues = await reviewAuditValues(tx, reviewId);
+    if (JSON.stringify(beforeValues) === JSON.stringify(afterValues)) return before;
+    await recordAuditEvent(tx, {
+      eventType: "review.updated",
+      scopeType: product ? "product" : "project",
+      projectId: before.projectId,
+      productId: product?.id ?? null,
+      targetType: "review",
+      targetId: reviewId,
+      actor: actorRef(actor),
+      previousValues: { productName: product?.name ?? null, ...beforeValues },
+      newValues: { productName: product?.name ?? null, ...afterValues },
+      reason: input.reason ?? null,
+    });
+    return updated;
+  });
+}
+
+export async function archiveReview(
+  actor: ApplicationActor,
+  reviewId: string,
+): Promise<ReviewDto> {
+  const before = await getReview(db, reviewId);
+  if (!before) throw new AppError("not_found", "Review not found");
+  await requireProjectPermission(db, actor, before.projectId, "research.contribute");
+  if (before.archivedAt) return before;
+  const product = before.productId
+    ? await getProductInProject(db, before.projectId, before.productId)
+    : null;
+  return db.transaction(async (tx) => {
+    const archived = await archiveReviewModule(tx, reviewId);
+    await recordAuditEvent(tx, {
+      eventType: "review.archived",
+      scopeType: product ? "product" : "project",
+      projectId: before.projectId,
+      productId: product?.id ?? null,
+      targetType: "review",
+      targetId: reviewId,
+      actor: actorRef(actor),
+      previousValues: await reviewAuditValues(tx, reviewId),
+    });
+    return archived;
   });
 }
