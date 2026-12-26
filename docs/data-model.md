@@ -1,4 +1,4 @@
-# Keurio — Logical data model
+# Keari — Logical data model
 
 This is a conceptual ownership map and invariant list, not physical SQL DDL. Create only the tables needed by each implemented slice. Use clear IDs, module-owned repositories, restrictive cross-module references and explicit transactions. Do not use a generic "everything is a project" schema or untyped key-value database. Optional flexible specification data is a domain feature, not justification for storing all entities in JSON.
 
@@ -27,14 +27,14 @@ Relationships use IDs and public DTOs across module boundaries. Logical ownershi
 
 ## Projects
 
-- **Project:** ID, title, optional description, workflow stage, status timestamps, globally sortable rank, optional monetary budget/currency, optional postponement/blocker note, archive marker/time; creator/time. Immutable ID despite title or workflow changes.
+- **Project:** ID, title, optional description, optional uploaded image asset reference, workflow stage, status timestamps, globally sortable rank, optional monetary budget/currency, optional postponement/blocker note, archive marker/time; creator/time. Immutable ID despite title or workflow changes.
 - **Workflow:** initially fixed default stage keys inbox/backlog/researching/decided/ready/purchased. Label flexibility later; do not model product statuses as workflow columns.
 - Rank belongs only to projects; board/list same ordered active sequence. New capture appended by default. Archive/finish exclude from active list, preserve rank/history; on reopening, restore position if possible. Reordering an authorised target preserves relative order of unaffected records including hidden ones. Use transaction/conflict strategy and stable ordering, no duplicated rank among active items. No module-level "sync rank" with products.
 - Project has zero or more products. Product creation is in products module; a project update does not cascade domain changes, even when completed. Explicit cross-module actions may offer to pause monitors.
 
 ## Products
 
-- **Product/Candidate:** ID, project ID, name, brand/model/variant identifiers when known (e.g. MPN/GTIN), description/image reference if available, status candidate/shortlisted/selected/rejected, optional informational target price + currency, origin (human/agent), suggested flag/state if applicable, timestamps. Brand/GTIN used to corroborate listing match, not required for capture. Project-scoped; no grand canonical catalogue in MVP.
+- **Product/Candidate:** ID, project ID, name, brand/model/variant identifiers when known (e.g. MPN/GTIN), description, uploaded image asset reference, optional external image URL, status candidate/shortlisted/selected/rejected, optional informational target price + currency, origin (human/agent), suggested flag/state if applicable, timestamps. Brand/GTIN used to corroborate listing match, not required for capture. Project-scoped; no grand canonical catalogue in MVP.
 - **SpecificationClaim:** product ID, field label, value text, optional normalised numeric value + unit *only when useful*, source references/evidence, entered by, observed date, status/version as needed. Unknown is not zero. Allow conflicting claims, preserve history; user can choose displayed/corrected value. Prefer simple sourced key-value facts over a rigid technical schema or embedding retrieval.
 - **FieldEquivalence:** project-scoped comparison row label, refs to equivalent spec field identities (e.g. Screen diagonal vs Display size). Manual link/unlink makes shared row, preserves original facts and sources; optional agent suggestions. Don't auto-equate unrelated same-name fields without evidence. Avoid forced category templates. No logical link to MoSCoW requirements.
 - Candidate selection and purchase fulfilment are distinct. A project may contain multiple selected products and multiple purchase records. Purchased fact must not be inferred solely from selected status.
@@ -75,3 +75,9 @@ Evidence/source records may be lightweight per-module child tables or validated 
 ## Schema evolution
 
 Document owned tables, constraints and indexes when implementing each module. Foreign key references are allowed with restrict/explicit cleanup across owners; no cross-module triggers or destructive cascades. Migration down/rollback policy must not destroy user data. Provide migration and boundary integration tests. Future product-level permissions, reusable catalogue, richer notification and collaboration features are extensions, not reasons to build their schemas now.
+
+## Media
+
+- **MediaAsset:** ID, storage key, content type, byte size, original name, uploader, created time. The file bytes are stored outside PostgreSQL under `UPLOAD_DIR`; the named Compose volume persists them.
+- Uploaded images are limited to PNG, JPEG and WebP and 5 MB, verified by file signature. Projects and products reference an asset by ID. Serving goes through membership-checked routes (`/api/v1/projects/[projectId]/image` and the product equivalent); a newly uploaded asset can be previewed only by its uploader until attached.
+- Images are not resized or rewritten. Replacing or removing a reference can leave an orphan asset/file; deletion/cleanup is not part of the current increment.

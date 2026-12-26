@@ -17,26 +17,26 @@ import {
 } from "../../application/identity";
 import { systemActor } from "../../application/actor";
 
-const HELP = `Keurio operator commands
+const HELP = `Keari operator commands
 
 Usage:
-  npm run keurio -- bootstrap --name "Tristan" --email you@example.com
-  npm run keurio -- users list
-  npm run keurio -- users create --name "Name" --email user@example.com --role user
-  npm run keurio -- users enroll --email user@example.com [--purpose invite|recovery]
-  npm run keurio -- users promote --email user@example.com
-  npm run keurio -- users demote --email user@example.com
-  npm run keurio -- users enable --email user@example.com
-  npm run keurio -- users disable --email user@example.com
-  npm run keurio -- users rename --email user@example.com --name "New name"
-  npm run keurio -- users set-email --email user@example.com --new-email new@example.com
-  npm run keurio -- users revoke-sessions --email user@example.com
-  npm run keurio -- users clear-passkeys --email user@example.com
-  npm run keurio -- instance info
+  npm run keari -- bootstrap --name "Tristan" --email you@example.com
+  npm run keari -- users list
+  npm run keari -- users create --name "Name" --email user@example.com --role user
+  npm run keari -- users enroll --email user@example.com [--purpose invite|recovery]
+  npm run keari -- users promote --email user@example.com
+  npm run keari -- users demote --email user@example.com
+  npm run keari -- users enable --email user@example.com
+  npm run keari -- users disable --email user@example.com
+  npm run keari -- users rename --email user@example.com --name "New name"
+  npm run keari -- users set-email --email user@example.com --new-email new@example.com
+  npm run keari -- users revoke-sessions --email user@example.com
+  npm run keari -- users clear-passkeys --email user@example.com
+  npm run keari -- instance info
 
 The bootstrap command creates the first admin and prints a single-use enrollment
 link. Open that link in a browser to create a passkey. Later sign-ins use
-passkeys or PocketID; Keurio does not use email/password login.
+passkeys or PocketID; Keari does not use email/password login.
 `;
 
 const OPTIONS = {

@@ -4,9 +4,9 @@
   justify-content: center;
   gap: 0.7rem;
   flex-wrap: wrap;
-  border-bottom: 1px solid #f0d3a8;
-  background: #fff4e5;
-  color: #7c3a06;
+  border-bottom: 1px solid var(--color-warning-border);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
   padding: 0.45rem 1rem;
   font-size: 0.82rem;
   font-weight: 650;
@@ -17,15 +17,15 @@
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  background: #7c3a06;
-  color: #fff;
+  background: var(--color-warning);
+  color: var(--color-on-primary);
   padding: 0.15rem 0.55rem;
   font-size: 0.72rem;
   letter-spacing: 0.08em;
 }
 
 .link {
-  color: #7c3a06;
+  color: var(--color-warning-ink);
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 2px;

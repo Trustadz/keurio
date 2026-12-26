@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus } from "lucide-react";
 import { apiRequest } from "./api";
+import { MediaImageField } from "./MediaImageField";
 import ui from "@/styles/ui.module.css";
 
 interface ProductFormValues {
@@ -15,6 +16,8 @@ interface ProductFormValues {
   description: string | null;
   sourceUrl: string | null;
   imageUrl: string | null;
+  imageAssetId: string | null;
+  imagePreviewUrl: string | null;
   targetAmount: string | null;
   targetCurrency: string | null;
 }
@@ -40,6 +43,8 @@ export function ProductFormDialog({
   const [description, setDescription] = useState(product?.description ?? "");
   const [sourceUrl, setSourceUrl] = useState(product?.sourceUrl ?? "");
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
+  const [imageAssetId, setImageAssetId] = useState(product?.imageAssetId ?? null);
+  const [imageAssetPreview, setImageAssetPreview] = useState(product?.imagePreviewUrl ?? null);
   const [targetAmount, setTargetAmount] = useState(product?.targetAmount ?? "");
   const [targetCurrency, setTargetCurrency] = useState(
     product?.targetCurrency ?? defaultCurrency,
@@ -54,13 +59,14 @@ export function ProductFormDialog({
     setError(null);
     try {
       const body = {
-        name,
+        ...(editing ? {} : { name }),
         brand: brand || null,
         model: model || null,
         variant: variant || null,
         description: description || null,
         sourceUrl: sourceUrl || null,
         imageUrl: imageUrl || null,
+        imageAssetId,
         targetAmount: targetAmount || null,
         targetCurrency,
       };
@@ -108,19 +114,21 @@ export function ProductFormDialog({
               {editing ? "Edit product" : "Add a product"}
             </h2>
           </div>
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor={`product-name-${product?.id ?? projectId}`}>
-              Name
-            </label>
-            <input
-              id={`product-name-${product?.id ?? projectId}`}
-              className={ui.input}
-              value={name}
-              onChange={(event) => setName(event.currentTarget.value)}
-              required
-              autoFocus
-            />
-          </div>
+          {editing ? null : (
+            <div className={ui.field}>
+              <label className={ui.label} htmlFor={`product-name-${product?.id ?? projectId}`}>
+                Name
+              </label>
+              <input
+                id={`product-name-${product?.id ?? projectId}`}
+                className={ui.input}
+                value={name}
+                onChange={(event) => setName(event.currentTarget.value)}
+                required
+                autoFocus
+              />
+            </div>
+          )}
           <div className={ui.fieldRowEqual}>
             <div className={ui.field}>
               <label className={ui.label} htmlFor={`product-brand-${product?.id ?? projectId}`}>
@@ -154,7 +162,6 @@ export function ProductFormDialog({
               className={ui.input}
               value={variant}
               onChange={(event) => setVariant(event.currentTarget.value)}
-              placeholder="Colour, size, capacity…"
             />
           </div>
           <div className={ui.field}>
@@ -179,12 +186,20 @@ export function ProductFormDialog({
               type="url"
               value={sourceUrl}
               onChange={(event) => setSourceUrl(event.currentTarget.value)}
-              placeholder="https://..."
             />
           </div>
+          <MediaImageField
+            assetId={imageAssetId}
+            previewSrc={imageAssetId ? imageAssetPreview : imageUrl || null}
+            onChange={(nextId, nextPreview) => {
+              setImageAssetId(nextId);
+              setImageAssetPreview(nextPreview);
+            }}
+            idSuffix={`product-${product?.id ?? projectId}`}
+          />
           <div className={ui.field}>
             <label className={ui.label} htmlFor={`product-image-${product?.id ?? projectId}`}>
-              Image URL <span className={ui.muted}>(optional)</span>
+              Image URL
             </label>
             <input
               id={`product-image-${product?.id ?? projectId}`}
@@ -197,7 +212,7 @@ export function ProductFormDialog({
           <div className={ui.fieldRow}>
             <div className={ui.field}>
               <label className={ui.label} htmlFor={`product-target-${product?.id ?? projectId}`}>
-                Target price <span className={ui.muted}>(optional)</span>
+                Target price
               </label>
               <input
                 id={`product-target-${product?.id ?? projectId}`}

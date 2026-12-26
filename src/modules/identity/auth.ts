@@ -33,7 +33,7 @@ export interface AuthDependencies {
 
 function testEnvironmentPlugin(): BetterAuthPlugin {
   return {
-    id: "keurio-test-environment",
+    id: "keari-test-environment",
     endpoints: {
       testLogin: createAuthEndpoint(
         "/test-login",
@@ -76,7 +76,7 @@ export function createAuth(dependencies: AuthDependencies = {}) {
   const pocketId = env.pocketId;
   const plugins: BetterAuthPlugin[] = [
     passkey({
-      rpName: "Keurio",
+      rpName: "Keari",
       registration: {
         requireSession: false,
         resolveUser: async ({ context }) => {
@@ -155,7 +155,7 @@ export function createAuth(dependencies: AuthDependencies = {}) {
   }
 
   return betterAuth({
-    appName: "Keurio",
+    appName: "Keari",
     baseURL: env.appUrl,
     secret: env.betterAuthSecret,
     database: drizzleAdapter(db, {

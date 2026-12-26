@@ -12,10 +12,6 @@ export function TestEnvironmentBar({ currentRole }: { currentRole: "admin" | "us
   return (
     <div className={styles.bar} role="status">
       <span className={styles.badge}>TEST ENVIRONMENT</span>
-      <span>
-        Auto sign-in is enabled for manual testing. Do not use with real data or expose this
-        instance beyond the LAN.
-      </span>
       <a
         className={styles.link}
         href={`/api/auth/test-login?as=${switchTo}&next=${next}`}

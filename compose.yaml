@@ -1,11 +1,11 @@
-name: keurio
+name: keari
 
-x-keurio-image: &keurio-image
+x-keari-image: &keari-image
   build:
     context: .
-  image: ${KEURIO_IMAGE:-ghcr.io/trustadz/keurio:latest}
+  image: ${KEARI_IMAGE:-ghcr.io/trustadz/keari:latest}
 
-x-keurio-environment: &keurio-environment
+x-keari-environment: &keari-environment
   DATABASE_URL: postgres://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:?POSTGRES_DB is required}
   NODE_ENV: production
 
@@ -17,7 +17,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      KEURIO_CREATE_TEST_DB: ${KEURIO_CREATE_TEST_DB:-0}
+      KEARI_CREATE_TEST_DB: ${KEARI_CREATE_TEST_DB:-0}
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -31,30 +31,32 @@ services:
       start_period: 5s
 
   migrate:
-    <<: *keurio-image
+    <<: *keari-image
     command: npm run db:migrate
     env_file:
       - .env
     environment:
-      <<: *keurio-environment
+      <<: *keari-environment
     depends_on:
       db:
         condition: service_healthy
     restart: "no"
 
   app:
-    <<: *keurio-image
+    <<: *keari-image
     command: npm run start
     env_file:
       - .env
     environment:
-      <<: *keurio-environment
+      <<: *keari-environment
       HOSTNAME: 0.0.0.0
       PORT: 3000
+      UPLOAD_DIR: /data/uploads
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:
       - ./backup:/backup
+      - uploads:/data/uploads
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -71,12 +73,12 @@ services:
       start_period: 20s
 
   worker:
-    <<: *keurio-image
+    <<: *keari-image
     command: npm run worker
     env_file:
       - .env
     environment:
-      <<: *keurio-environment
+      <<: *keari-environment
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -84,3 +86,4 @@ services:
 
 volumes:
   postgres-data:
+  uploads:

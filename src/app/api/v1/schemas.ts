@@ -27,6 +27,7 @@ export const productCaptureSchema = z.object({
 export const projectUpdateSchema = z.object({
   title: z.string().optional(),
   description: optionalText,
+  imageAssetId: optionalText,
   budgetAmount: optionalMoney,
   budgetCurrency: optionalMoney,
   blockerNote: optionalText,
@@ -71,6 +72,7 @@ export const productCreateSchema = z.object({
   description: optionalText,
   sourceUrl: optionalText,
   imageUrl: optionalText,
+  imageAssetId: optionalText,
   targetAmount: optionalMoney,
   targetCurrency: optionalMoney,
 });
@@ -83,6 +85,7 @@ export const productUpdateSchema = z.object({
   description: optionalText,
   sourceUrl: optionalText,
   imageUrl: optionalText,
+  imageAssetId: optionalText,
   targetAmount: optionalMoney,
   targetCurrency: optionalMoney,
   reason: optionalText,

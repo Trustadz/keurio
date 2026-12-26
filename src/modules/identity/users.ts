@@ -163,7 +163,7 @@ export async function setUserAppRole(
   if (!target) throw new AppError("not_found", "User not found");
   if (target.role === "admin" && role !== "admin") {
     const remaining = await enabledAdminCount(executor, userId);
-    if (remaining === 0) throw new AppError("invalid_state", "Keurio needs at least one enabled admin");
+    if (remaining === 0) throw new AppError("invalid_state", "Keari needs at least one enabled admin");
   }
   const [updated] = await executor
     .update(user)
@@ -183,7 +183,7 @@ export async function setUserDisabled(
   if (!target) throw new AppError("not_found", "User not found");
   if (disabled && target.role === "admin") {
     const remaining = await enabledAdminCount(executor, userId);
-    if (remaining === 0) throw new AppError("invalid_state", "Keurio needs at least one enabled admin");
+    if (remaining === 0) throw new AppError("invalid_state", "Keari needs at least one enabled admin");
   }
   const [updated] = await executor
     .update(user)

@@ -9,9 +9,11 @@ import { getProductDetail } from "@/application/products";
 import { getSessionUser } from "@/composition/session";
 import { dateInputValue, formatDate } from "@/shared/datetime";
 import { formatMoney, moneyToInput } from "@/shared/money";
+import { productImageUrl } from "@/shared/media";
 import { isAppError } from "@/shared/errors";
 import { ActivityTimeline } from "@/components/ActivityTimeline";
 import { CommentComposer } from "@/components/CommentComposer";
+import { InlineText } from "@/components/InlineText";
 import { ProductFormDialog } from "@/components/ProductFormDialog";
 import { ProductStatusPanel } from "@/components/ProductStatusPanel";
 import { PurchaseForm } from "@/components/PurchaseForm";
@@ -63,6 +65,8 @@ export default async function ProductPage({
     description: product.description,
     sourceUrl: product.sourceUrl,
     imageUrl: product.imageUrl,
+    imageAssetId: product.imageAssetId,
+    imagePreviewUrl: productImageUrl(project.id, product.id, product.imageAssetId),
     targetAmount: product.targetPrice ? moneyToInput(product.targetPrice) : null,
     targetCurrency: product.targetPrice?.currency ?? env.defaultCurrency,
   };
@@ -74,9 +78,25 @@ export default async function ProductPage({
       </Link>
 
       <header className={styles.header}>
+        {product.imageAssetId ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={productImageUrl(project.id, product.id, product.imageAssetId) ?? undefined}
+            alt=""
+            className={styles.projectImage}
+          />
+        ) : null}
         <div>
           <div className={styles.titleRow}>
-            <h1 className={styles.title}>{product.name}</h1>
+            <h1 className={styles.title}>
+              <InlineText
+                value={product.name}
+                label="product name"
+                endpoint={`/api/v1/projects/${project.id}/products/${product.id}`}
+                field="name"
+                editable={permissions["product.manage"]}
+              />
+            </h1>
           </div>
           <div className={styles.badges}>
             <span className={`${ui.badge} ${ui.badgeMuted}`}>
@@ -111,18 +131,12 @@ export default async function ProductPage({
               <div className={ui.panelHeader}>
                 <div>
                   <h2 className={ui.panelTitle}>Product facts</h2>
-                  <p className={ui.panelSubtitle}>
-                    Project-scoped product facts. Research evidence and specifications arrive in
-                    the research milestone.
-                  </p>
                 </div>
               </div>
               <div className={ui.stackTight}>
                 {product.description ? (
                   <p style={{ whiteSpace: "pre-wrap" }}>{product.description}</p>
-                ) : (
-                  <p className={ui.muted}>No description yet.</p>
-                )}
+                ) : null}
                 <div className={ui.cluster}>
                   {product.variant ? (
                     <span className={`${ui.badge} ${ui.badgeMuted}`}>Variant: {product.variant}</span>
@@ -152,14 +166,10 @@ export default async function ProductPage({
               <div className={ui.panelHeader}>
                 <div>
                   <h2 className={ui.panelTitle}>Purchases</h2>
-                  <p className={ui.panelSubtitle}>
-                    Multiple purchases are allowed. Correct or void a record without erasing its
-                    history.
-                  </p>
                 </div>
               </div>
               {purchases.length === 0 ? (
-                <p className={ui.muted}>No purchases recorded for this product yet.</p>
+                <p className={ui.muted}>No purchases.</p>
               ) : (
                 <div className={styles.purchaseList}>
                   {purchases.map((purchase) => (
@@ -207,9 +217,6 @@ export default async function ProductPage({
               <div className={ui.panelHeader}>
                 <div>
                   <h2 className={ui.panelTitle}>Activity</h2>
-                  <p className={ui.panelSubtitle}>
-                    Product-specific decisions, comments and changes.
-                  </p>
                 </div>
               </div>
               <div className={ui.stack}>

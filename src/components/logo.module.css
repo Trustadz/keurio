@@ -11,7 +11,7 @@
   width: 2.35rem;
   height: 2.35rem;
   border-radius: 0.65rem;
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.18);
+  box-shadow: var(--shadow-primary);
 }
 
 .largeMark {

@@ -48,10 +48,6 @@ export function ProductStatusPanel({
         <div className={ui.panelHeader}>
           <div>
             <h2 className={ui.panelTitle}>Selection status</h2>
-            <p className={ui.panelSubtitle}>
-              A decisive status change is yours to make. Keurio does not auto-select, reject or
-              complete a project.
-            </p>
           </div>
         </div>
         {canSelect ? (
@@ -72,7 +68,7 @@ export function ProductStatusPanel({
               ))}
             </select>
             <label className={ui.label} htmlFor="product-status-reason">
-              Reason <span className={ui.muted}>(optional; Markdown is supported)</span>
+              Reason
             </label>
             <textarea
               id="product-status-reason"
@@ -80,7 +76,6 @@ export function ProductStatusPanel({
               value={reason}
               onChange={(event) => setReason(event.currentTarget.value)}
               rows={3}
-              placeholder="Why this status? You can always revisit it."
             />
             {error ? (
               <p className={ui.error} role="alert">
@@ -95,9 +90,7 @@ export function ProductStatusPanel({
               {busy ? "Saving…" : "Update status"}
             </button>
           </form>
-        ) : (
-          <p className={ui.muted}>Your role can view the product but cannot change selection.</p>
-        )}
+        ) : null}
       </div>
     </section>
   );

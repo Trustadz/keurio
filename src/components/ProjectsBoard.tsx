@@ -68,10 +68,10 @@ function ProjectCard({
       </div>
 
       <div className={styles.productRow}>
-        {project.imageUrl ? (
+        {project.projectImageUrl || project.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={project.imageUrl}
+            src={project.projectImageUrl ?? project.imageUrl ?? undefined}
             alt=""
             className={styles.thumb}
             loading="lazy"
@@ -83,9 +83,7 @@ function ProjectCard({
           </span>
         )}
         <div>
-          <p className={styles.productName}>
-            {project.productName ?? "No product yet"}
-          </p>
+          {project.productName ? <p className={styles.productName}>{project.productName}</p> : null}
           <div className={styles.metaLine}>
             {project.productStatus ? (
               <span className={`${ui.badge} ${ui.badgeMuted}`}>{PRODUCT_STATUS_LABELS[project.productStatus]}</span>
@@ -156,9 +154,7 @@ function Column({
         <span className={styles.columnCount}>{projects.length}</span>
       </header>
       <div className={styles.columnBody}>
-        {projects.length === 0 ? (
-          <p className={styles.emptyColumn}>Nothing here.</p>
-        ) : (
+        {projects.length === 0 ? null : (
           projects.map((project) => (
             <ProjectCard
               key={project.id}

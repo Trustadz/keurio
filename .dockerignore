@@ -7,6 +7,7 @@ node_modules
 .next
 out
 backup
+data
 coverage
 test-results
 playwright-report

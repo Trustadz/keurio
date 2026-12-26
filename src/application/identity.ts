@@ -297,7 +297,7 @@ export async function bootstrapFirstAdmin(input: { name: string; email: string }
     if ((await countUsers(tx)) > 0) {
       throw new AppError(
         "invalid_state",
-        "Keurio already has accounts. Use the user and enrollment commands instead.",
+        "Keari already has accounts. Use the user and enrollment commands instead.",
       );
     }
     const created = await createIdentityUser(tx, { name, email, role: "admin" });

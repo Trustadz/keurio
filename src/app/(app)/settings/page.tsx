@@ -6,8 +6,8 @@ import { ChevronRight, KeyRound, Server } from "lucide-react";
 import { actorFromUser } from "@/application/actor";
 import { getInstanceInfo, listPasskeys } from "@/application/identity";
 import { getSessionUser } from "@/composition/session";
+import { InlineText } from "@/components/InlineText";
 import { PasskeyManager } from "@/components/PasskeyManager";
-import { ProfileNameForm } from "@/components/ProfileNameForm";
 import ui from "@/styles/ui.module.css";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -26,12 +26,7 @@ export default async function SettingsPage() {
     <div className={ui.pageNarrow}>
       <header className={ui.pageHeader}>
         <div>
-          <p className={ui.eyebrow}>Account and instance</p>
           <h1 className={ui.pageTitle}>Settings</h1>
-          <p className={ui.pageSubtitle}>
-            Keurio has no email capability and no email/password login. Passkeys and PocketID are
-            the sign-in methods.
-          </p>
         </div>
       </header>
 
@@ -41,12 +36,15 @@ export default async function SettingsPage() {
             <div className={ui.panelHeader}>
               <div>
                 <h2 className={ui.panelTitle}>Your account</h2>
-                <p className={ui.panelSubtitle}>
-                  {user.name} · {user.email} · {user.role === "admin" ? "Administrator" : "Member"}
-                </p>
               </div>
             </div>
-            <ProfileNameForm initialName={user.name} />
+            <InlineText
+              value={user.name}
+              label="display name"
+              endpoint="/api/v1/me"
+              field="name"
+              className={ui.accountName}
+            />
           </div>
         </section>
 
@@ -57,10 +55,6 @@ export default async function SettingsPage() {
                 <h2 className={ui.panelTitle}>
                   <KeyRound size={17} aria-hidden="true" /> Sign-in methods
                 </h2>
-                <p className={ui.panelSubtitle}>
-                  Passkeys are registered to this account. PocketID, when configured, signs in
-                  through the household identity provider.
-                </p>
               </div>
             </div>
             <div className={ui.stack}>
@@ -75,11 +69,6 @@ export default async function SettingsPage() {
                 }))}
                 timeZone={instance.timezone}
               />
-              <p className={ui.notice}>
-                Lost a passkey? An administrator can generate a single-use enrollment link. For
-                full recovery from the server, use{" "}
-                <code>npm run keurio -- users enroll --email …</code> inside the app container.
-              </p>
             </div>
           </div>
         </section>
@@ -91,9 +80,6 @@ export default async function SettingsPage() {
                 <h2 className={ui.panelTitle}>
                   <Server size={17} aria-hidden="true" /> Instance
                 </h2>
-                <p className={ui.panelSubtitle}>
-                  The public origin Keurio uses for cookies, passkeys, links and PocketID.
-                </p>
               </div>
             </div>
             <dl className={ui.stackTight}>
@@ -122,7 +108,7 @@ export default async function SettingsPage() {
                       <code>{instance.oidc.callbackUrl}</code>
                     </>
                   ) : (
-                    "Not configured. Passkeys are the only sign-in method until PocketID environment variables are set."
+                    "Not configured"
                   )}
                 </dd>
               </div>
@@ -136,19 +122,11 @@ export default async function SettingsPage() {
               <div className={ui.panelHeader}>
                 <div>
                   <h2 className={ui.panelTitle}>Administration</h2>
-                  <p className={ui.panelSubtitle}>
-                    Accounts, app roles and enrollment links. App administration does not grant
-                    access to private projects.
-                  </p>
                 </div>
                 <Link href="/settings/users" className={`${ui.button} ${ui.buttonPrimary}`}>
                   Manage accounts <ChevronRight size={16} aria-hidden="true" />
                 </Link>
               </div>
-              <p className={ui.muted}>
-                Keurio needs at least one enabled administrator. The last administrator cannot be
-                disabled or demoted through the app.
-              </p>
             </div>
           </section>
         ) : null}

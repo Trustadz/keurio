@@ -19,7 +19,7 @@ export function EnrollForm({ token }: { token: string }) {
       const result = await authClient.passkey.addPasskey({
         context: token,
         createSession: true,
-        name: "Keurio passkey",
+        name: "Keari passkey",
       });
       if (result.error) {
         setError(result.error.message || "The passkey was not created.");
@@ -52,10 +52,6 @@ export function EnrollForm({ token }: { token: string }) {
           {error}
         </p>
       ) : null}
-      <p className={styles.finePrint}>
-        This link is single-use and expires. It does not reveal a password and cannot be
-        recovered from Keurio after it is used.
-      </p>
     </div>
   );
 }

@@ -32,12 +32,7 @@ export default async function ActivityPage() {
     <div className={ui.pageNarrow}>
       <header className={ui.pageHeader}>
         <div>
-          <p className={ui.eyebrow}>History</p>
           <h1 className={ui.pageTitle}>Activity</h1>
-          <p className={ui.pageSubtitle}>
-            Comments and changes from projects you can access. Routine monitoring noise is not
-            generated in this version; accepted price history will arrive with monitoring.
-          </p>
         </div>
       </header>
       <section className={ui.panel}>

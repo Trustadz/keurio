@@ -9,8 +9,8 @@ import {
   type UserDto,
 } from "./users";
 
-export const TEST_ADMIN_EMAIL = "test-admin@keurio.local";
-export const TEST_MEMBER_EMAIL = "test-member@keurio.local";
+export const TEST_ADMIN_EMAIL = "test-admin@keari.local";
+export const TEST_MEMBER_EMAIL = "test-member@keari.local";
 
 const TEST_USERS = [
   { name: "Test Admin", email: TEST_ADMIN_EMAIL, role: "admin" as const },
@@ -49,7 +49,7 @@ export async function ensureTestEnvironmentUsers(): Promise<{
     throw new AppError("forbidden", "The test environment is not enabled");
   }
 
-  // Admin first: promoting/demoting the member must never leave Keurio without
+  // Admin first: promoting/demoting the member must never leave Keari without
   // an enabled administrator.
   const admin = await ensureTestUser(TEST_USERS[0]);
   const member = await ensureTestUser(TEST_USERS[1]);

@@ -1,7 +1,7 @@
 # Price-extraction feasibility spike (M0)
 
 Status: one-off spike, not production monitoring. Run with `npm run spike:extraction`.
-It does not write to the Keurio database and is not part of the application image.
+It does not write to the Keari database and is not part of the application image.
 
 Product tested: Sony WH-1000XM5, on 24 December 2026. The target market is the
 Netherlands, so Amazon.nl is used as the Dutch Amazon surface.

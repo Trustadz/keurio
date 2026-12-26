@@ -116,7 +116,7 @@ export function PurchaseForm({
       <div className={ui.fieldRow}>
         <div className={ui.field}>
           <label className={ui.label} htmlFor={`purchase-amount-${productId}`}>
-            Actual price <span className={ui.muted}>(optional)</span>
+            Actual price
           </label>
           <input
             id={`purchase-amount-${productId}`}
@@ -141,7 +141,7 @@ export function PurchaseForm({
       </div>
       <div className={ui.field}>
         <label className={ui.label} htmlFor={`purchase-retailer-${productId}`}>
-          Seller / retailer <span className={ui.muted}>(optional)</span>
+          Seller / retailer
         </label>
         <input
           id={`purchase-retailer-${productId}`}
@@ -152,7 +152,7 @@ export function PurchaseForm({
       </div>
       <div className={ui.field}>
         <label className={ui.label} htmlFor={`purchase-note-${productId}`}>
-          Note <span className={ui.muted}>(optional)</span>
+          Note
         </label>
         <input
           id={`purchase-note-${productId}`}
@@ -168,12 +168,7 @@ export function PurchaseForm({
             checked={alsoComplete}
             onChange={(event) => setAlsoComplete(event.currentTarget.checked)}
           />
-          <span>
-            Also mark this project as purchased
-            <span className={ui.hint} style={{ display: "block" }}>
-              This is a separate explicit action from recording the purchase.
-            </span>
-          </span>
+          <span>Also mark this project as purchased</span>
         </label>
       ) : null}
       {error ? (

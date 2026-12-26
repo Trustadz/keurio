@@ -44,6 +44,7 @@ const schema = z
     POCKETID_CLIENT_ID: optionalString,
     POCKETID_CLIENT_SECRET: optionalString,
     TEST_ENVIRONMENT: z.enum(["true", "false"]).optional().default("false"),
+    UPLOAD_DIR: z.string().trim().min(1).optional().default("./data/uploads"),
   })
   .superRefine((value, ctx) => {
     const pocketIdParts = [
@@ -86,7 +87,7 @@ if (!parsed.success) {
   const details = parsed.error.issues
     .map((issue) => `${issue.path.join(".") || "env"}: ${issue.message}`)
     .join("; ");
-  throw new Error(`Invalid Keurio environment: ${details}`);
+  throw new Error(`Invalid Keari environment: ${details}`);
 }
 
 export const env = {
@@ -101,6 +102,7 @@ export const env = {
   databaseUrl: parsed.data.DATABASE_URL,
   betterAuthSecret: parsed.data.BETTER_AUTH_SECRET,
   testEnvironment: parsed.data.TEST_ENVIRONMENT === "true",
+  uploadDir: parsed.data.UPLOAD_DIR,
   pocketId: parsed.data.POCKETID_ISSUER
     ? {
         issuer: parsed.data.POCKETID_ISSUER,

@@ -27,9 +27,8 @@
   color: var(--color-primary-strong);
 }
 
-@media (max-width: 620px) {
-  .link {
-    padding: 0.4rem 0.55rem;
-    font-size: 0.84rem;
+@media (max-width: 760px) {
+  .nav {
+    display: none;
   }
 }

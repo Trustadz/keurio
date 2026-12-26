@@ -1,4 +1,4 @@
-# Keurio — Starting specification review
+# Keari — Starting specification review
 
 Status: product/architecture review before implementation (not a code review or test report). Based on the user's discovery conversation and decision to start from a clean codebase. No additional discovery or external research is required for the initial build plan.
 

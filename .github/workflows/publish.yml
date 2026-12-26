@@ -24,7 +24,7 @@ jobs:
       - id: metadata
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/trustadz/keurio
+          images: ghcr.io/trustadz/keari
           tags: |
             type=ref,event=branch
             type=sha

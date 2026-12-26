@@ -28,23 +28,14 @@ export default async function WishlistPage() {
     <div className={ui.pageNarrow}>
       <header className={ui.pageHeader}>
         <div>
-          <p className={ui.eyebrow}>Shared view</p>
           <h1 className={ui.pageTitle}>Wishlist</h1>
-          <p className={ui.pageSubtitle}>
-            A filtered view of projects and their intended products. Membership is independent of
-            workflow status, priority and monitoring.
-          </p>
         </div>
         <CaptureLauncher defaultCurrency={env.defaultCurrency} label="Capture" />
       </header>
 
       {entries.length === 0 ? (
         <div className={ui.empty}>
-          <h2 className={ui.emptyTitle}>Nothing on the wishlist yet</h2>
-          <p className={ui.emptyText}>
-            Open a shared project and add its wishlist intent. The partner view will then show only
-            the intended products, not every candidate.
-          </p>
+          <h2 className={ui.emptyTitle}>Wishlist is empty</h2>
           <div className={ui.cluster} style={{ justifyContent: "center", marginTop: "1rem" }}>
             <Link href="/projects" className={`${ui.button} ${ui.buttonPrimary}`}>
               Go to projects
@@ -81,10 +72,7 @@ export default async function WishlistPage() {
                   </div>
                   {entry.intent.notes ? <p className={styles.note}>{entry.intent.notes}</p> : null}
                   {selected.length === 0 ? (
-                    <p className={styles.empty}>
-                      Still deciding — no product has been selected. Candidates are not treated as
-                      desired gifts until someone selects them.
-                    </p>
+                    <p className={styles.empty}>No product selected.</p>
                   ) : (
                     <div className={ui.stack}>
                       {selected.map((product) => {

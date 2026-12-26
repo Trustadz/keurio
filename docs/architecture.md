@@ -1,4 +1,4 @@
-# Keurio — Architecture and engineering contract
+# Keari — Architecture and engineering contract
 
 Status: initial engineering baseline for MVP. Product behaviour is defined in [product.MD](../product.MD). Prefer the simplest implementation satisfying those behaviours. Standalone clean-sheet codebase; Kapo code and architectural conventions are not inputs or dependencies.
 
@@ -23,7 +23,7 @@ Use this stack unless a concrete incompatibility is found during setup. Resolve 
 
 Do not guess dependency versions. Bootstrap with a mutually supported stable version set, check upstream documentation and test the minimal app/DB/auth/worker build. Pin runtime versions, commit the lockfile and document setup. Do not invent provider endpoints or depend on a specific model. No separate Python backend, Redis, vector database, microservices, Kubernetes, external auth service requirement or generic plugin engine.
 
-**Why PostgreSQL:** Keurio's API and durable jobs may process concurrent agent writes and scheduled price observations. SQLite could handle the volume, but PostgreSQL makes independent worker coordination and transactional updates simpler. Keep one database; no DB per module or time-series database.
+**Why PostgreSQL:** Keari's API and durable jobs may process concurrent agent writes and scheduled price observations. SQLite could handle the volume, but PostgreSQL makes independent worker coordination and transactional updates simpler. Keep one database; no DB per module or time-series database.
 
 ## 2. Modular monolith — hard boundaries
 
@@ -38,8 +38,10 @@ The web application and worker are deployment entry points to the same applicati
 | offers | Retailers/listings, offer identity, extraction configuration and versions, observations, acceptance/verification states, monitoring policy | Product facts outside offer identity, priority, purchase outcome |
 | purchases | Wishlist membership/intent and purchase records, quantity, correction/void history | Product identity/selection, project workflow, extractor internals |
 | activity | Comments/revisions, immutable audit events, grouped presentation and read history | Domain rules or authorization grants |
+| media | Uploaded image assets and their files, content type, size and uploader | Project/product ownership, selection, purchase decisions |
 | automation | Job scheduling, run state, retries, dedupe, outbound adapter orchestration metadata | Writing domain tables or deciding whether a price is accepted |
 
+Projects and products reference media assets by ID; the media module owns the bytes and metadata. Media is served only through project/product-scoped application routes, never as an unauthenticated static directory. Uploads are limited to image formats and local storage in this version.
 Public interfaces expose typed commands and queries/DTOs (and only necessary scope resolution), not SQL tables or repositories. Module-private code must not be imported by another module. If a capability is needed elsewhere, define a specific public operation in the owner and document the reason. No generic cross-module update API.
 
 ### Dependency direction and enforcement

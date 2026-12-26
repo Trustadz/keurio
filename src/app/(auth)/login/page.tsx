@@ -18,29 +18,13 @@ export default async function LoginPage() {
 
   return (
     <div>
-      <h1 className={styles.heading}>{info.hasAccounts ? "Welcome back" : "Set up Keurio"}</h1>
+      <h1 className={styles.heading}>{info.hasAccounts ? "Welcome back" : "Set up Keari"}</h1>
       {info.hasAccounts ? (
-        <>
-          <p className={styles.lede}>
-            Sign in with a passkey on this device, or use PocketID when configured.
-          </p>
-          <LoginForm oidcEnabled={info.oidcEnabled} />
-        </>
+        <LoginForm oidcEnabled={info.oidcEnabled} />
       ) : (
-        <>
-          <p className={styles.lede}>
-            Keurio has no accounts yet. Create the first administrator from the server; the
-            command prints a single-use link to register your first passkey.
-          </p>
-          <pre className={styles.code}>
-            {`docker compose exec app npm run keurio -- bootstrap --name "Your name" --email you@example.com`}
-          </pre>
-          <p className={styles.finePrint}>
-            Then open the printed link on the device that should hold the passkey. No email or
-            password is used. For a development checkout, run{" "}
-            <code>npm run keurio -- bootstrap --name &quot;Your name&quot; --email you@example.com</code>.
-          </p>
-        </>
+        <pre className={styles.code}>
+          {`docker compose exec app npm run keari -- bootstrap --name "Your name" --email you@example.com`}
+        </pre>
       )}
     </div>
   );

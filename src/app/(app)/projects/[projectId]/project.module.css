@@ -22,6 +22,16 @@
   margin-bottom: 1.2rem;
 }
 
+.projectImage {
+  width: 6rem;
+  height: 6rem;
+  flex: 0 0 auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  object-fit: cover;
+  background: var(--color-primary-soft);
+}
+
 .titleRow {
   display: flex;
   align-items: flex-start;
@@ -100,7 +110,7 @@
   width: 3.6rem;
   height: 3.6rem;
   border-radius: 0.55rem;
-  background: linear-gradient(135deg, #e8f0ff, #dff5ff);
+  background: linear-gradient(135deg, var(--color-primary-soft), var(--color-accent-soft));
   color: var(--color-primary-strong);
   font-weight: 800;
 }

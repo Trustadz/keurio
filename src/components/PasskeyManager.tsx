@@ -60,12 +60,8 @@ export function PasskeyManager({
 
   return (
     <div className={ui.stackTight}>
-      <p className={ui.muted}>
-        Passkeys are the way you sign in to Keurio when PocketID is not used. Add one for each
-        device you trust.
-      </p>
       {passkeys.length === 0 ? (
-        <p className={ui.muted}>No passkeys are registered on this account yet.</p>
+        <p className={ui.muted}>No passkeys.</p>
       ) : (
         <ul className={`${ui.stackTight}`} style={{ listStyle: "none", padding: 0, margin: 0 }}>
           {passkeys.map((passkey) => (

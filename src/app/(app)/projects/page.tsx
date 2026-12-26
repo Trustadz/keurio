@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Archive, ArrowLeft, Check, LayoutGrid, List, Search } from "lucide-react";
+import { Archive, ArrowLeft, LayoutGrid, List, Search } from "lucide-react";
 import { env } from "@/platform/env";
 import { actorFromUser } from "@/application/actor";
 import { listProjects } from "@/application/projects";
 import { getSessionUser } from "@/composition/session";
 import { formatMoney } from "@/shared/money";
+import { projectImageUrl } from "@/shared/media";
 import { CaptureLauncher } from "@/components/CaptureLauncher";
 import { ProjectsBoard } from "@/components/ProjectsBoard";
 import { ProjectsList } from "@/components/ProjectsList";
@@ -61,6 +62,7 @@ export default async function ProjectsPage({
       productName: selected?.name ?? null,
       productStatus: selected?.status ?? null,
       imageUrl: selected?.imageUrl ?? null,
+      projectImageUrl: projectImageUrl(summary.project.id, summary.project.imageAssetId),
       targetPrice: selected?.targetPrice ? formatMoney(selected.targetPrice) : null,
       budget: summary.project.budget ? formatMoney(summary.project.budget) : null,
       blockerNote: summary.project.blockerNote,
@@ -77,15 +79,7 @@ export default async function ProjectsPage({
   return (
     <div className={ui.page}>
       <header className={ui.pageHeader}>
-        <div className={styles.headerCopy}>
-          <p className={ui.eyebrow}>Household purchases</p>
-          <h1 className={ui.pageTitle}>Projects</h1>
-          <p className={ui.pageSubtitle}>
-            One shared intention per project. Workflow stages and household priority are
-            independent: moving a card does not reorder it, and reordering does not change its
-            stage.
-          </p>
-        </div>
+        <h1 className={ui.pageTitle}>Projects</h1>
         <CaptureLauncher defaultCurrency={env.defaultCurrency} />
       </header>
 
@@ -102,7 +96,6 @@ export default async function ProjectsPage({
               name="q"
               className={ui.input}
               defaultValue={q}
-              placeholder="Search titles and products"
             />
           </div>
           <button type="submit" className={`${ui.button} ${ui.buttonSecondary}`}>
@@ -153,44 +146,10 @@ export default async function ProjectsPage({
         </div>
       </div>
 
-      {archived ? (
-        <p className={ui.notice}>
-          Archived projects are kept for history. Open one to restore it. They are not part of the
-          active priority order.
-        </p>
-      ) : (
-        <p className={styles.metaRow}>
-          {view === "board" ? (
-            <>
-              <span className={`${ui.badge} ${ui.badgeMuted}`}>
-                <Check size={11} aria-hidden="true" /> Drag to change status
-              </span>
-              <span className={ui.muted}>Use the priority list to change order.</span>
-            </>
-          ) : (
-            <>
-              <span className={`${ui.badge} ${ui.badgeMuted}`}>
-                <Check size={11} aria-hidden="true" /> Use the arrows to change priority
-              </span>
-              <span className={ui.muted}>Changing stage does not reorder the project.</span>
-            </>
-          )}
-        </p>
-      )}
 
       {cards.length === 0 ? (
         <div className={ui.empty}>
-          <h2 className={ui.emptyTitle}>{q ? "No matching projects" : archived ? "No archived projects" : "Start with a purchase thought"}</h2>
-          <p className={ui.emptyText}>
-            {q
-              ? "Try a different search. Only projects you can access are searched."
-              : archived
-                ? "Projects you archive will appear here."
-                : "A title is enough. You can add products, research and links as the thought grows."}
-          </p>
-          <p className={ui.emptyText} style={{ marginTop: "0.9rem" }}>
-            Use the Capture button above to add the first thought.
-          </p>
+          <h2 className={ui.emptyTitle}>{q ? "No matching projects" : archived ? "No archived projects" : "No projects"}</h2>
         </div>
       ) : view === "board" ? (
         <ProjectsBoard projects={cards} />

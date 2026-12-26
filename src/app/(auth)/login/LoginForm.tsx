@@ -80,9 +80,6 @@ export function LoginForm({ oidcEnabled }: { oidcEnabled: boolean }) {
           {error}
         </p>
       ) : null}
-      <p className={styles.finePrint}>
-        No passkey on this device? Ask a Keurio administrator for a single-use enrollment link.
-      </p>
     </div>
   );
 }

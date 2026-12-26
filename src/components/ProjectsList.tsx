@@ -60,7 +60,7 @@ function ListItem({
         <h3 className={styles.title}>
           <Link href={`/projects/${project.id}`}>{project.title}</Link>
         </h3>
-        <p className={styles.product}>{project.productName ?? "No product yet"}</p>
+        {project.productName ? <p className={styles.product}>{project.productName}</p> : null}
         <div className={styles.meta}>
           <span className={`${ui.badge} ${ui.badgeMuted}`}>{WORKFLOW_LABELS[project.workflow]}</span>
           {project.productStatus ? (
@@ -229,7 +229,6 @@ export function ProjectsList({ projects }: { projects: ProjectCardData[] }) {
           </ul>
         </>
       ) : null}
-      {projects.length === 0 ? <p className={styles.empty}>No projects in this view yet.</p> : null}
     </>
   );
 }

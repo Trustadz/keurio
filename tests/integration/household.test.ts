@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db, closeDb } from "@/platform/db";
@@ -44,6 +45,7 @@ import {
   setWishlist,
 } from "@/application/wishlist";
 import { findValidEnrollmentToken } from "@/modules/identity/public";
+import { getProjectImage, getProductImage, uploadImage } from "@/application/media";
 import { runMigrations } from "@/entrypoints/cli/migrate";
 
 let userCounter = 0;
@@ -51,7 +53,7 @@ let userCounter = 0;
 async function resetDatabase(): Promise<void> {
   await db.execute(
     sql.raw(
-      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "platform" CASCADE`,
+      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "media", "platform" CASCADE`,
     ),
   );
   await runMigrations();
@@ -348,5 +350,44 @@ describe("comments, activity and account administration", () => {
       budgetCurrency: "EUR",
     });
     expect(updated.budget).toEqual({ amountMinor: 50000, currency: "EUR" });
+  });
+});
+
+describe("images", () => {
+  it("uploads project and product images and enforces project membership", async () => {
+    const owner = await human();
+    const stranger = await human();
+    const project = await captureProject(owner.actor, { title: "Television" });
+    const bytes = await readFile("tests/fixtures/pixel.png");
+    const image = await uploadImage(
+      owner.actor,
+      new File([bytes], "pixel.png", { type: "image/png" }),
+    );
+    expect(image.contentType).toBe("image/png");
+    expect(image.byteSize).toBe(bytes.byteLength);
+
+    const updated = await updateProjectDetails(owner.actor, project.id, {
+      imageAssetId: image.id,
+    });
+    expect(updated.imageAssetId).toBe(image.id);
+    const projectImage = await getProjectImage(owner.actor, project.id);
+    expect(projectImage.contentType).toBe("image/png");
+    expect(Buffer.from(projectImage.bytes).equals(bytes)).toBe(true);
+    await expect(getProjectImage(stranger.actor, project.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
+
+    const product = await addProduct(owner.actor, {
+      projectId: project.id,
+      name: "TV",
+      imageAssetId: image.id,
+    });
+    expect(product.imageAssetId).toBe(image.id);
+    const productImage = await getProductImage(owner.actor, project.id, product.id);
+    expect(productImage.contentType).toBe("image/png");
+
+    await expect(
+      updateProjectDetails(owner.actor, project.id, { imageAssetId: "missing-image" }),
+    ).rejects.toMatchObject({ code: "validation" });
   });
 });

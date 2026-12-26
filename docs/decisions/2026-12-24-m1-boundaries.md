@@ -17,17 +17,17 @@ registers a passkey and, in the same ceremony, creates a session. Sign-in is by
 passkey.
 
 PocketID, or another OIDC provider, can be configured through environment
-variables. It signs in only accounts that already exist in Keurio. OIDC account
+variables. It signs in only accounts that already exist in Keari. OIDC account
 linking uses the configured provider and email claim; new OIDC users are not
 created. A missing/disabled account is refused. Email is an account identifier
-only: Keurio sends no email, has no password login, and has no reset-email flow.
+only: Keari sends no email, has no password login, and has no reset-email flow.
 The accidental deployment of an email/password provider is avoided by leaving
 `emailAndPassword` disabled.
 
 Recovery is operator-level and runs inside the app image:
 
 ```text
-npm run keurio -- users enroll --email user@example.com --purpose recovery
+npm run keari -- users enroll --email user@example.com --purpose recovery
 ```
 
 The operator can also promote/demote, disable/enable, revoke sessions and clear
@@ -79,14 +79,14 @@ Migrations are explicit SQL files under `drizzle/`, one owner per file, applied
 by the Drizzle migrator through `npm run db:migrate`. Each migration starts with
 `-- owner: <module>`. Better Auth's generated schema is incorporated into the
 identity migration and the identity module; it is not regenerated at runtime.
-The `platform.keurio_migrations` table records applied migration hashes.
+The `platform.keari_migrations` table records applied migration hashes.
 
 ## Consequences and limits
 
 - No email means no password reset or invite email; enrollment links are distributed
   by the operator/administrator out of band. The UI warns that links are
   single-use.
-- PocketID must have the Keurio callback URL registered and must be reachable from
+- PocketID must have the Keari callback URL registered and must be reachable from
   the app; this cannot be validated against the real household PocketID from the
   development environment. The E2E suite covers the flow with a local OIDC mock.
 - One grant per principal/project is a deliberate M1 simplification.

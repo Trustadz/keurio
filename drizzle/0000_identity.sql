@@ -10,7 +10,7 @@ CREATE TABLE "identity"."principal" (
 );
 --> statement-breakpoint
 INSERT INTO "identity"."principal" ("id", "kind", "display_name")
-VALUES ('system', 'system', 'Keurio system');
+VALUES ('system', 'system', 'Keari system');
 --> statement-breakpoint
 CREATE TABLE "identity"."user" (
 	"id" text PRIMARY KEY NOT NULL,

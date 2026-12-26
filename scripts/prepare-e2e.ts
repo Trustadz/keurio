@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { rm } from "node:fs/promises";
 
 const testUrl = process.env.TEST_DATABASE_URL;
 if (!testUrl) throw new Error("TEST_DATABASE_URL is required");
@@ -18,9 +19,10 @@ const [{ sql }, { db, closeDb }, { runMigrations }] = await Promise.all([
 try {
   await db.execute(
     sql.raw(
-      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "platform" CASCADE`,
+      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "media", "platform" CASCADE`,
     ),
   );
+  await rm("tests/.tmp/uploads", { recursive: true, force: true });
   await runMigrations();
   console.log("Prepared disposable E2E database.");
 } finally {

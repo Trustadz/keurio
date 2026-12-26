@@ -19,13 +19,7 @@ export function CommentComposer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!canComment) {
-    return (
-      <p className={ui.muted}>
-        You have read-only access to this project and cannot add comments.
-      </p>
-    );
-  }
+  if (!canComment) return null;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -56,14 +50,12 @@ export function CommentComposer({
         className={ui.textarea}
         value={body}
         onChange={(event) => setBody(event.currentTarget.value)}
-        placeholder="Share context, a question, or the reason behind a decision…"
         rows={4}
       />
       <div className={ui.cluster}>
         <button type="submit" className={`${ui.button} ${ui.buttonPrimary}`} disabled={busy}>
           {busy ? "Posting…" : "Post comment"}
         </button>
-        <span className={ui.hint}>Markdown: bold, italic, links, strikethrough and lists.</span>
       </div>
       {error ? (
         <p className={ui.error} role="alert">

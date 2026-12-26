@@ -30,6 +30,7 @@ export default defineConfig({
       APP_URL: "http://localhost:3300",
       NODE_ENV: "production",
       PORT: "3300",
+      UPLOAD_DIR: "tests/.tmp/uploads",
       TEST_ENVIRONMENT: "true",
     },
   },

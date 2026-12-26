@@ -1,4 +1,4 @@
-# Keurio — Incremental delivery and MVP acceptance
+# Keari — Incremental delivery and MVP acceptance
 
 This is a development sequence for an AI coding agent. Do not implement all areas in one generated pass. Each milestone must leave a usable or demonstrably testable baseline. Preserve migrations and tests. The product owner can use early checkpoints and reprioritise after observing actual household use.
 
@@ -70,3 +70,11 @@ Use Vitest for pure invariants and integration tests against real disposable Pos
 ## Feedback measures (lightweight)
 
 Ask owner and partner to use real examples over several weeks. Observe time/steps to capture, whether users return to research, whether comparison saves typing, false alerts and missed offers, proportion of extraction checks requiring manual attention, which statuses are useful, whether purchase registration is understandable. No invasive telemetry or analytics requirement. Adjust based on reported problems and actual data; avoid inventing metrics targets until usage exists.
+
+## Post-M1 household feedback — 26 December 2026
+
+- Renamed from Keurio to Keari.
+- Removed all UI subtitles, helper copy and instructional text; this is now an AGENTS rule.
+- Single-line project/product/profile values are click-to-edit.
+- Project and product images can be uploaded and served behind project membership.
+- Added Auto/Light/Dark theme with a profile-overflow switcher, a Profile settings entry, and fixed mobile bottom navigation.

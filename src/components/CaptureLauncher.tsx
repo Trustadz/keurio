@@ -98,7 +98,6 @@ export function CaptureLauncher({
               />
               <span className={styles.modeCard}>
                 <strong>I want to research a purchase</strong>
-                <span>Start with a project title.</span>
               </span>
             </label>
             <label className={styles.modeOption}>
@@ -110,7 +109,6 @@ export function CaptureLauncher({
               />
               <span className={styles.modeCard}>
                 <strong>I found a product</strong>
-                <span>Start with a product name or link.</span>
               </span>
             </label>
           </fieldset>
@@ -125,39 +123,33 @@ export function CaptureLauncher({
                   className={ui.input}
                   value={title}
                   onChange={(event) => setTitle(event.currentTarget.value)}
-                  placeholder="e.g. New living-room TV"
                   required
                   autoFocus
                 />
               </div>
-              <p className={styles.note}>
-                A title is enough. Products, budget, notes and research can be added later.
-              </p>
             </>
           ) : (
             <>
               <div className={ui.field}>
                 <label className={ui.label} htmlFor="capture-project-title">
-                  Project title <span className={ui.muted}>(optional)</span>
+                  Project title
                 </label>
                 <input
                   id="capture-project-title"
                   className={ui.input}
                   value={projectTitle}
                   onChange={(event) => setProjectTitle(event.currentTarget.value)}
-                  placeholder="Defaults to the product name"
                 />
               </div>
               <div className={ui.field}>
                 <label className={ui.label} htmlFor="capture-product-name">
-                  Product name <span className={ui.muted}>(optional if you have a URL)</span>
+                  Product name
                 </label>
                 <input
                   id="capture-product-name"
                   className={ui.input}
                   value={productName}
                   onChange={(event) => setProductName(event.currentTarget.value)}
-                  placeholder="e.g. Sony WH-1000XM5"
                   autoFocus
                 />
               </div>
@@ -171,17 +163,12 @@ export function CaptureLauncher({
                   type="url"
                   value={sourceUrl}
                   onChange={(event) => setSourceUrl(event.currentTarget.value)}
-                  placeholder="https://..."
                 />
-                <p className={ui.hint}>
-                  Keurio stores the link for later research. It does not fetch the page in this
-                  version.
-                </p>
               </div>
               <div className={ui.fieldRow}>
                 <div className={ui.field}>
                   <label className={ui.label} htmlFor="capture-target-amount">
-                    Target price <span className={ui.muted}>(optional)</span>
+                    Target price
                   </label>
                   <input
                     id="capture-target-amount"
@@ -189,7 +176,6 @@ export function CaptureLauncher({
                     inputMode="decimal"
                     value={targetAmount}
                     onChange={(event) => setTargetAmount(event.currentTarget.value)}
-                    placeholder="0.00"
                   />
                 </div>
                 <div className={ui.field}>

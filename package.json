@@ -1,5 +1,5 @@
 {
-  "name": "keurio",
+  "name": "keari",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "build": "next build",
     "start": "next start",
     "worker": "tsx src/entrypoints/worker/index.ts",
-    "keurio": "tsx src/entrypoints/cli/index.ts",
+    "keari": "tsx src/entrypoints/cli/index.ts",
     "db:migrate": "tsx src/entrypoints/cli/migrate.ts",
     "pretypecheck": "next typegen",
     "typecheck": "tsc --noEmit",

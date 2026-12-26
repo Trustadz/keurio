@@ -123,7 +123,7 @@ export function AdminUsers({ users, currentUserId }: { users: AdminUser[]; curre
   async function clearPasskeys(user: AdminUser) {
     if (
       !window.confirm(
-        `Remove all passkeys for ${user.email}? They will need a new enrollment link to sign in.`,
+        `Remove all passkeys for ${user.email}?`,
       )
     ) {
       return;
@@ -149,10 +149,6 @@ export function AdminUsers({ users, currentUserId }: { users: AdminUser[]; curre
               <h2 className={ui.panelTitle}>
                 <UserPlus size={17} aria-hidden="true" /> Create an account
               </h2>
-              <p className={ui.panelSubtitle}>
-                Accounts have no password. The new user receives a single-use link to register a
-                passkey. PocketID sign-in also needs an existing account with a matching email.
-              </p>
             </div>
           </div>
           <form className={ui.stackTight} onSubmit={(event) => void create(event)}>
@@ -213,15 +209,11 @@ export function AdminUsers({ users, currentUserId }: { users: AdminUser[]; curre
       {link ? (
         <section className={`${ui.notice} ${ui.noticeWarning}`}>
           <strong>Single-use enrollment link</strong>
-          <p className={ui.small}>
-            Expires {new Date(link.expiresAt).toLocaleString()}. Give it to the account holder and
-            open it on the device that should hold the passkey. It is not stored by Keurio.
-          </p>
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>
             {link.url}
           </pre>
           <p className={ui.small}>
-            Link is for {users.find((user) => user.id === linkFor)?.email ?? "the selected account"}.
+            {users.find((user) => user.id === linkFor)?.email ?? "—"}
           </p>
         </section>
       ) : null}
@@ -237,10 +229,6 @@ export function AdminUsers({ users, currentUserId }: { users: AdminUser[]; curre
           <div className={ui.panelHeader}>
             <div>
               <h2 className={ui.panelTitle}>Accounts</h2>
-              <p className={ui.panelSubtitle}>
-                Disabling removes sessions and active enrollment links. App roles never grant
-                project access.
-              </p>
             </div>
           </div>
           <div className={ui.stackTight}>

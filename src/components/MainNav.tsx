@@ -2,25 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Heart, LayoutGrid, Settings } from "lucide-react";
+import { navItems } from "./nav-items";
 import styles from "./nav.module.css";
-
-const items = [
-  { href: "/projects", label: "Projects", icon: LayoutGrid },
-  { href: "/wishlist", label: "Wishlist", icon: Heart },
-  { href: "/activity", label: "Activity", icon: Activity },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
 
 export function MainNav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Main navigation" className={styles.nav}>
-      {items.map((item) => {
+      {navItems.map((item) => {
         const Icon = item.icon;
         const active =
           pathname === item.href ||
-          (item.href === "/projects" && pathname.startsWith("/projects/"));
+          (item.href === "/projects" && pathname.startsWith("/projects/")) ||
+          (item.href === "/settings" && pathname.startsWith("/settings/"));
         return (
           <Link
             key={item.href}

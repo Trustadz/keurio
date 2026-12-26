@@ -12,10 +12,10 @@ function unique(label: string): string {
   return `${label} ${Date.now()}-${sequence}`;
 }
 
-function runKeurio(args: string[]): string {
+function runKeari(args: string[]): string {
   const testDatabaseUrl = process.env.TEST_DATABASE_URL;
   if (!testDatabaseUrl) throw new Error("TEST_DATABASE_URL is missing");
-  return execFileSync("npm", ["run", "keurio", "--", ...args], {
+  return execFileSync("npm", ["run", "keari", "--", ...args], {
     encoding: "utf8",
     env: {
       ...process.env,
@@ -59,7 +59,7 @@ async function enrolledContext(
 
 async function adminPage(browser: Browser, viewport?: { width: number; height: number }) {
   const link = enrollmentLink(
-    runKeurio(["users", "enroll", "--email", ADMIN_EMAIL, "--purpose", "recovery"]),
+    runKeari(["users", "enroll", "--email", ADMIN_EMAIL, "--purpose", "recovery"]),
   );
   return enrolledContext(browser, link, viewport);
 }
@@ -74,7 +74,7 @@ async function captureProject(page: Page, title: string) {
 async function createPartner(): Promise<{ name: string; email: string; link: string }> {
   const name = `Robin ${Date.now()}-${(sequence += 1)}`;
   const email = `robin-${Date.now()}-${sequence}@example.com`;
-  const output = runKeurio([
+  const output = runKeari([
     "users",
     "create",
     "--name",
@@ -97,18 +97,19 @@ test("the test-only login endpoint is unavailable without TEST_ENVIRONMENT", asy
 });
 
 test.beforeAll(() => {
-  runKeurio(["bootstrap", "--name", "Test Admin", "--email", ADMIN_EMAIL]);
+  runKeari(["bootstrap", "--name", "Test Admin", "--email", ADMIN_EMAIL]);
 });
 
 test("passkey enrollment, login and project capture work", async ({ browser }) => {
   const admin = await adminPage(browser);
   const { page } = admin;
 
+  await page.locator("summary").click();
   await page.getByRole("button", { name: /sign out/i }).click();
   await page.waitForURL("**/login");
   await page.getByRole("button", { name: /sign in with a passkey/i }).click();
   await page.waitForURL("**/projects");
-  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
 
   const projectTitle = unique("Television");
   await captureProject(page, projectTitle);
@@ -266,7 +267,7 @@ test("phone-width list, wishlist and settings do not overflow horizontally", asy
 test("an existing account can sign in through the configured PocketID OIDC provider", async ({
   browser,
 }) => {
-  runKeurio([
+  runKeari([
     "users",
     "create",
     "--name",
@@ -282,6 +283,85 @@ test("an existing account can sign in through the configured PocketID OIDC provi
   await page.getByRole("button", { name: "Continue with PocketID" }).click();
   await page.waitForURL("**/projects", { timeout: 30_000 });
   await expect(page.getByText("Pocket User").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await context.close();
+});
+
+test("project and product images upload, and single-line names edit inline", async ({
+  browser,
+}) => {
+  const admin = await adminPage(browser);
+  const { page } = admin;
+
+  const projectTitle = unique("Image project");
+  await captureProject(page, projectTitle);
+  await page.getByRole("link", { name: projectTitle }).first().click();
+  await page.waitForURL("**/projects/*");
+
+  const renamedProject = unique("Renamed project");
+  await page.getByRole("button", { name: "Edit project title" }).click();
+  await page.getByRole("textbox", { name: "project title" }).fill(renamedProject);
+  await page.getByRole("textbox", { name: "project title" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Edit project title" })).toHaveText(
+    renamedProject,
+  );
+
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const projectDialog = page.locator("dialog[open]");
+  await projectDialog.locator("input[type=file]").setInputFiles("tests/fixtures/pixel.png");
+  await expect(projectDialog.getByRole("button", { name: "Remove image" })).toBeVisible();
+  await projectDialog.getByRole("button", { name: "Save project" }).click();
+  await expect(page.locator('img[src*="/image?v="]').first()).toBeVisible();
+
+  const productName = unique("Image product");
+  await page.getByRole("button", { name: "Add product" }).click();
+  const productDialog = page.locator("dialog[open]");
+  await productDialog.getByLabel("Name").fill(productName);
+  await productDialog.locator("input[type=file]").setInputFiles("tests/fixtures/pixel.png");
+  await expect(productDialog.getByRole("button", { name: "Remove image" })).toBeVisible();
+  await productDialog.getByRole("button", { name: "Add product" }).click();
+  await expect(page.getByRole("link", { name: productName })).toBeVisible();
+  await page.getByRole("link", { name: productName }).click();
+  await page.waitForURL("**/products/*");
+
+  const renamedProduct = unique("Renamed product");
+  await page.getByRole("button", { name: "Edit product name" }).click();
+  await page.getByRole("textbox", { name: "product name" }).fill(renamedProduct);
+  await page.getByRole("textbox", { name: "product name" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Edit product name" })).toHaveText(
+    renamedProduct,
+  );
+  await expect(page.locator('img[src*="/products/"][src*="/image?v="]').first()).toBeVisible();
+  await admin.context.close();
+});
+
+test("theme switcher and mobile bottom navigation work", async ({ browser }) => {
+  const admin = await adminPage(browser, { width: 390, height: 844 });
+  const { page } = admin;
+
+  await expect(page.getByRole("navigation", { name: "Mobile navigation" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeHidden();
+
+  await page.locator("summary").click();
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+    .toBe("dark");
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
+    .toBe("light");
+  await page.getByRole("button", { name: "Auto", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.getAttribute("data-theme")))
+    .toBeNull();
+
+  await page.getByRole("link", { name: "Profile settings" }).click();
+  await page.waitForURL("**/settings");
+  const name = unique("Renamed admin");
+  await page.getByRole("button", { name: "Edit display name" }).click();
+  await page.getByRole("textbox", { name: "display name" }).fill(name);
+  await page.getByRole("textbox", { name: "display name" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Edit display name" })).toHaveText(name);
+  await admin.context.close();
 });

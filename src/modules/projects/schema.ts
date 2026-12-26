@@ -8,6 +8,7 @@ export const project = projectsSchema.table(
     id: text("id").primaryKey(),
     title: text("title").notNull(),
     description: text("description"),
+    imageAssetId: text("image_asset_id"),
     workflow: text("workflow", {
       enum: ["inbox", "backlog", "researching", "decided", "ready", "purchased"],
     })

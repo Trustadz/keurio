@@ -9,9 +9,11 @@ import { getProjectDetail } from "@/application/projects";
 import { getSessionUser } from "@/composition/session";
 import { formatDate } from "@/shared/datetime";
 import { formatMoney, moneyToInput } from "@/shared/money";
+import { productImageUrl, projectImageUrl } from "@/shared/media";
 import { isAppError } from "@/shared/errors";
 import { ActivityTimeline } from "@/components/ActivityTimeline";
 import { CommentComposer } from "@/components/CommentComposer";
+import { InlineText } from "@/components/InlineText";
 import { ProductFormDialog } from "@/components/ProductFormDialog";
 import { ProductQuickStatus } from "@/components/ProductQuickStatus";
 import { ProjectHeaderActions } from "@/components/ProjectHeaderActions";
@@ -61,6 +63,8 @@ export default async function ProjectPage({
     id: project.id,
     title: project.title,
     description: project.description,
+    imageAssetId: project.imageAssetId,
+    imagePreviewUrl: projectImageUrl(project.id, project.imageAssetId),
     budgetAmount: project.budget ? moneyToInput(project.budget) : null,
     budgetCurrency: project.budget?.currency ?? env.defaultCurrency,
     blockerNote: project.blockerNote,
@@ -75,9 +79,25 @@ export default async function ProjectPage({
       </Link>
 
       <header className={styles.header}>
+        {project.imageAssetId ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={projectImageUrl(project.id, project.imageAssetId) ?? undefined}
+            alt=""
+            className={styles.projectImage}
+          />
+        ) : null}
         <div>
           <div className={styles.titleRow}>
-            <h1 className={styles.title}>{project.title}</h1>
+            <h1 className={styles.title}>
+              <InlineText
+                value={project.title}
+                label="project title"
+                endpoint={`/api/v1/projects/${project.id}`}
+                field="title"
+                editable={permissions["project.edit"]}
+              />
+            </h1>
           </div>
           <div className={styles.badges}>
             <span className={`${ui.badge} ${ui.badgePrimary}`}>
@@ -109,13 +129,6 @@ export default async function ProjectPage({
         </div>
       </header>
 
-      {project.archivedAt ? (
-        <p className={`${ui.notice} ${ui.noticeWarning}`}>
-          This project is archived. Its history is preserved and it is not part of the active
-          priority list. Restore it from the header when work resumes.
-        </p>
-      ) : null}
-
       <div className={styles.grid}>
         <div className={styles.main}>
           <section className={ui.panel}>
@@ -123,17 +136,12 @@ export default async function ProjectPage({
               <div className={ui.panelHeader}>
                 <div>
                   <h2 className={ui.panelTitle}>Overview</h2>
-                  <p className={ui.panelSubtitle}>
-                    Context for the decision, independent of workflow and monitoring.
-                  </p>
                 </div>
               </div>
               <div className={ui.stackTight}>
                 {project.description ? (
                   <p style={{ whiteSpace: "pre-wrap" }}>{project.description}</p>
-                ) : (
-                  <p className={ui.muted}>No description yet.</p>
-                )}
+                ) : null}
                 <div className={ui.cluster}>
                   {project.budget ? (
                     <span className={`${ui.badge} ${ui.badgeMuted}`}>
@@ -160,10 +168,6 @@ export default async function ProjectPage({
               <div className={ui.panelHeader}>
                 <div>
                   <h2 className={ui.panelTitle}>Products</h2>
-                  <p className={ui.panelSubtitle}>
-                    Project-scoped candidates. Status is separate from the project stage and from
-                    purchase records.
-                  </p>
                 </div>
                 {permissions["product.manage"] ? (
                   <ProductFormDialog
@@ -174,18 +178,19 @@ export default async function ProjectPage({
                 ) : null}
               </div>
               {products.length === 0 ? (
-                <p className={ui.muted}>
-                  No products yet. Add a product candidate, or keep the project as a research
-                  intention until you find one.
-                </p>
+                <p className={ui.muted}>No products.</p>
               ) : (
                 <div className={styles.productList}>
                   {products.map((product) => (
                     <article key={product.id} className={styles.productCard}>
-                      {product.imageUrl ? (
+                      {product.imageAssetId || product.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={product.imageUrl}
+                          src={
+                            product.imageAssetId
+                              ? productImageUrl(project.id, product.id, product.imageAssetId) ?? undefined
+                              : product.imageUrl ?? undefined
+                          }
                           alt=""
                           className={styles.productImage}
                           loading="lazy"
@@ -253,13 +258,10 @@ export default async function ProjectPage({
               <div className={ui.panelHeader}>
                 <div>
                   <h2 className={ui.panelTitle}>Purchases</h2>
-                  <p className={ui.panelSubtitle}>
-                    A purchase record is evidence, not an automatic lifecycle change.
-                  </p>
                 </div>
               </div>
               {purchases.length === 0 ? (
-                <p className={ui.muted}>No purchases recorded yet.</p>
+                <p className={ui.muted}>No purchases.</p>
               ) : (
                 <div className={styles.purchaseList}>
                   {purchases.map((purchase) => (
@@ -308,9 +310,6 @@ export default async function ProjectPage({
               <div className={ui.panelHeader}>
                 <div>
                   <h2 className={ui.panelTitle}>Activity</h2>
-                  <p className={ui.panelSubtitle}>
-                    Decisions, comments and changes carry actor and time. Reasons stay optional.
-                  </p>
                 </div>
               </div>
               <div className={ui.stack}>

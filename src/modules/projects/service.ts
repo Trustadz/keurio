@@ -20,6 +20,7 @@ export interface ProjectDto {
   id: string;
   title: string;
   description: string | null;
+  imageAssetId: string | null;
   workflow: WorkflowStage;
   budget: Money | null;
   blockerNote: string | null;
@@ -36,6 +37,7 @@ function toProjectDto(row: typeof project.$inferSelect): ProjectDto {
     id: row.id,
     title: row.title,
     description: row.description,
+    imageAssetId: row.imageAssetId,
     workflow: row.workflow,
     budget: moneyFromParts(row.budgetAmountMinor, row.budgetCurrency),
     blockerNote: row.blockerNote,
@@ -144,6 +146,7 @@ export async function updateProject(
   input: {
     title?: string;
     description?: string | null;
+    imageAssetId?: string | null;
     budget?: Money | null;
     blockerNote?: string | null;
     shoppingIntent?: string | null;
@@ -152,6 +155,7 @@ export async function updateProject(
   const values: Partial<typeof project.$inferInsert> = {};
   if (input.title !== undefined) values.title = validateTitle(input.title);
   if (input.description !== undefined) values.description = input.description;
+  if (input.imageAssetId !== undefined) values.imageAssetId = input.imageAssetId;
   if (input.budget !== undefined) {
     if (input.budget && input.budget.amountMinor < 0) {
       throw new AppError("validation", "Budget cannot be negative");

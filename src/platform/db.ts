@@ -3,11 +3,11 @@ import { Pool } from "pg";
 import { env } from "./env";
 
 declare global {
-  var __keurioPool: Pool | undefined;
+  var __keariPool: Pool | undefined;
 }
 
 const pool =
-  globalThis.__keurioPool ??
+  globalThis.__keariPool ??
   new Pool({
     connectionString: env.databaseUrl,
     max: 10,
@@ -15,7 +15,7 @@ const pool =
   });
 
 if (process.env.NODE_ENV !== "production") {
-  globalThis.__keurioPool = pool;
+  globalThis.__keariPool = pool;
 }
 
 export const db = drizzle(pool);

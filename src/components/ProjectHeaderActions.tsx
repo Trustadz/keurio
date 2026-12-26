@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Pencil, Share2, Undo2 } from "lucide-react";
 import { apiRequest } from "./api";
+import { MediaImageField } from "./MediaImageField";
 import {
   PROJECT_ROLE_LABELS,
   type ProjectRole,
@@ -14,6 +15,8 @@ interface ProjectEditValues {
   id: string;
   title: string;
   description: string | null;
+  imageAssetId: string | null;
+  imagePreviewUrl: string | null;
   budgetAmount: string | null;
   budgetCurrency: string | null;
   blockerNote: string | null;
@@ -45,8 +48,9 @@ function ProjectEditDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
-  const [title, setTitle] = useState(project.title);
   const [description, setDescription] = useState(project.description ?? "");
+  const [imageAssetId, setImageAssetId] = useState(project.imageAssetId);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState(project.imagePreviewUrl);
   const [budgetAmount, setBudgetAmount] = useState(project.budgetAmount ?? "");
   const [budgetCurrency, setBudgetCurrency] = useState(project.budgetCurrency ?? defaultCurrency);
   const [blockerNote, setBlockerNote] = useState(project.blockerNote ?? "");
@@ -63,8 +67,8 @@ function ProjectEditDialog({
       await apiRequest(`/api/v1/projects/${project.id}`, {
         method: "PATCH",
         body: {
-          title,
           description: description || null,
+          imageAssetId,
           budgetAmount: budgetAmount || null,
           budgetCurrency,
           blockerNote: blockerNote || null,
@@ -98,18 +102,6 @@ function ProjectEditDialog({
           </h2>
         </div>
         <div className={ui.field}>
-          <label className={ui.label} htmlFor="edit-project-title">
-            Title
-          </label>
-          <input
-            id="edit-project-title"
-            className={ui.input}
-            value={title}
-            onChange={(event) => setTitle(event.currentTarget.value)}
-            required
-          />
-        </div>
-        <div className={ui.field}>
           <label className={ui.label} htmlFor="edit-project-description">
             Description
           </label>
@@ -123,7 +115,7 @@ function ProjectEditDialog({
         <div className={ui.fieldRow}>
           <div className={ui.field}>
             <label className={ui.label} htmlFor="edit-project-budget">
-              Budget <span className={ui.muted}>(optional, informational)</span>
+              Budget
             </label>
             <input
               id="edit-project-budget"
@@ -146,6 +138,15 @@ function ProjectEditDialog({
             />
           </div>
         </div>
+        <MediaImageField
+          assetId={imageAssetId}
+          previewSrc={imagePreviewUrl}
+          onChange={(nextId, nextPreview) => {
+            setImageAssetId(nextId);
+            setImagePreviewUrl(nextPreview);
+          }}
+          idSuffix={`project-${project.id}`}
+        />
         <div className={ui.field}>
           <label className={ui.label} htmlFor="edit-project-blocker">
             Waiting or blocker note
@@ -155,7 +156,6 @@ function ProjectEditDialog({
             className={ui.input}
             value={blockerNote}
             onChange={(event) => setBlockerNote(event.currentTarget.value)}
-            placeholder="e.g. Waiting for the next payday"
           />
         </div>
         <div className={ui.field}>
@@ -167,12 +167,11 @@ function ProjectEditDialog({
             className={ui.input}
             value={shoppingIntent}
             onChange={(event) => setShoppingIntent(event.currentTarget.value)}
-            placeholder="e.g. Something quiet for the living room"
           />
         </div>
         <div className={ui.field}>
           <label className={ui.label} htmlFor="edit-project-reason">
-            Reason for this change <span className={ui.muted}>(optional)</span>
+            Reason for this change
           </label>
           <input
             id="edit-project-reason"
@@ -289,10 +288,6 @@ function ShareDialog({
             Close
           </button>
         </div>
-        <p className={ui.muted}>
-          Project roles are scoped to this project. Administrators do not automatically gain
-          access to private projects.
-        </p>
         <ul className={ui.stackTight} style={{ listStyle: "none", padding: 0, margin: 0 }}>
           {grants.map((grant) => (
             <li key={grant.id} className={`${ui.card} ${ui.row}`} style={{ alignItems: "flex-start" }}>
@@ -330,7 +325,7 @@ function ShareDialog({
         <form className={ui.stackTight} onSubmit={(event) => void add(event)}>
           <h3 className={ui.panelTitle}>Add someone</h3>
           {shareable.length === 0 ? (
-            <p className={ui.muted}>Every enabled account already has access.</p>
+            <p className={ui.muted}>No accounts available.</p>
           ) : (
             <>
               <div className={ui.fieldRow}>
@@ -344,7 +339,7 @@ function ShareDialog({
                     value={userId}
                     onChange={(event) => setUserId(event.currentTarget.value)}
                   >
-                    <option value="">Choose an account</option>
+                    <option value="">—</option>
                     {shareable.map((user) => (
                       <option key={user.id} value={user.id}>
                         {user.name} ({user.email})
@@ -411,9 +406,7 @@ export function ProjectHeaderActions({
     const next = !project.archived;
     if (
       !window.confirm(
-        next
-          ? `Archive “${project.title}”? It stays in history and can be restored.`
-          : `Restore “${project.title}” to the active workspace?`,
+        next ? `Archive “${project.title}”?` : `Restore “${project.title}”?`,
       )
     ) {
       return;

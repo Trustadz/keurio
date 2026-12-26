@@ -67,7 +67,6 @@ export function ProjectStagePanel({
         <div className={ui.panelHeader}>
           <div>
             <h2 className={ui.panelTitle}>Stage</h2>
-            <p className={ui.panelSubtitle}>Workflow is independent of household priority.</p>
           </div>
         </div>
         {canWorkflow ? (
@@ -95,7 +94,6 @@ export function ProjectStagePanel({
               className={ui.input}
               value={reason}
               onChange={(event) => setReason(event.currentTarget.value)}
-              placeholder="Optional reason"
             />
             <button
               type="button"
@@ -117,9 +115,7 @@ export function ProjectStagePanel({
               </button>
             ) : null}
           </div>
-        ) : (
-          <p className={ui.muted}>Your role can view the stage but cannot change it.</p>
-        )}
+        ) : null}
         {error ? (
           <p className={ui.error} role="alert">
             {error}

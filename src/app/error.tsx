@@ -18,11 +18,7 @@ export default function ErrorPage({
   return (
     <main className={ui.pageNarrow}>
       <div className={`${ui.empty}`} style={{ marginTop: "4rem" }}>
-        <p className={ui.eyebrow}>Something went wrong</p>
-        <h1 className={ui.pageTitle}>Keurio could not show this page</h1>
-        <p className={ui.emptyText}>
-          Try again. If it keeps happening, check the server logs; no private data is shown here.
-        </p>
+        <h1 className={ui.pageTitle}>Keari could not show this page</h1>
         <div className={ui.cluster} style={{ justifyContent: "center", marginTop: "1rem" }}>
           <button type="button" className={`${ui.button} ${ui.buttonPrimary}`} onClick={reset}>
             Try again

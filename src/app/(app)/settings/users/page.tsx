@@ -26,12 +26,7 @@ export default async function AdminUsersPage() {
       </Link>
       <header className={ui.pageHeader} style={{ marginTop: "0.75rem" }}>
         <div>
-          <p className={ui.eyebrow}>Administration</p>
           <h1 className={ui.pageTitle}>Accounts</h1>
-          <p className={ui.pageSubtitle}>
-            App roles and access recovery. A Keurio administrator is a trusted system operator,
-            not an implicit reader of private projects.
-          </p>
         </div>
       </header>
       <AdminUsers

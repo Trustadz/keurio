@@ -42,6 +42,9 @@ import {
   type WorkflowStage,
 } from "@/modules/projects/public";
 import {
+  getAsset,
+} from "@/modules/media/public";
+import {
   createProduct,
   getProductInProject,
   listProductsForProject,
@@ -334,6 +337,7 @@ export async function updateProjectDetails(
   input: {
     title?: string;
     description?: string | null;
+    imageAssetId?: string | null;
     budgetAmount?: string | null;
     budgetCurrency?: string | null;
     blockerNote?: string | null;
@@ -348,6 +352,7 @@ export async function updateProjectDetails(
   const changes: {
     title?: string;
     description?: string | null;
+    imageAssetId?: string | null;
     budget?: Money | null;
     blockerNote?: string | null;
     shoppingIntent?: string | null;
@@ -355,6 +360,13 @@ export async function updateProjectDetails(
   if (input.title !== undefined) changes.title = input.title.trim();
   const description = normalizeOptionalText(input.description);
   if (description !== undefined) changes.description = description;
+  if (input.imageAssetId !== undefined) {
+    if (input.imageAssetId) {
+      const asset = await getAsset(db, input.imageAssetId);
+      if (!asset) throw new AppError("validation", "Image not found");
+    }
+    changes.imageAssetId = input.imageAssetId;
+  }
   const blocker = normalizeOptionalText(input.blockerNote);
   if (blocker !== undefined) changes.blockerNote = blocker;
   const intent = normalizeOptionalText(input.shoppingIntent);
@@ -368,6 +380,7 @@ export async function updateProjectDetails(
   const changed =
     (changes.title !== undefined && changes.title !== before.title) ||
     (changes.description !== undefined && changes.description !== before.description) ||
+    (changes.imageAssetId !== undefined && changes.imageAssetId !== before.imageAssetId) ||
     (changes.budget !== undefined && !budgetEqual(changes.budget, before.budget)) ||
     (changes.blockerNote !== undefined && changes.blockerNote !== before.blockerNote) ||
     (changes.shoppingIntent !== undefined && changes.shoppingIntent !== before.shoppingIntent);
@@ -385,6 +398,7 @@ export async function updateProjectDetails(
       previousValues: {
         title: before.title,
         description: before.description,
+        imageAssetId: before.imageAssetId,
         budget: before.budget,
         blockerNote: before.blockerNote,
         shoppingIntent: before.shoppingIntent,
@@ -392,6 +406,7 @@ export async function updateProjectDetails(
       newValues: {
         title: updated.title,
         description: updated.description,
+        imageAssetId: updated.imageAssetId,
         budget: updated.budget,
         blockerNote: updated.blockerNote,
         shoppingIntent: updated.shoppingIntent,
@@ -532,7 +547,7 @@ export async function grantProjectAccess(
   if (current === role) return;
   if (current === "owner" && role !== "owner") {
     const owners = await countProjectOwners(db, projectId);
-    if (owners <= 1) throw new AppError("invalid_state", "Keurio needs at least one project owner");
+    if (owners <= 1) throw new AppError("invalid_state", "Keari needs at least one project owner");
   }
   await db.transaction(async (tx) => {
     await grantProjectRole(tx, {
@@ -567,7 +582,7 @@ export async function revokeProjectAccess(
   const target = await getUserById(db, userId);
   if (current === "owner") {
     const owners = await countProjectOwners(db, projectId);
-    if (owners <= 1) throw new AppError("invalid_state", "Keurio needs at least one project owner");
+    if (owners <= 1) throw new AppError("invalid_state", "Keari needs at least one project owner");
   }
   await db.transaction(async (tx) => {
     await revokeProjectRole(tx, projectId, userId);

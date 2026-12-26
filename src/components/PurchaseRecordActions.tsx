@@ -189,7 +189,7 @@ export function PurchaseRecordActions({
           </div>
           <div className={ui.field}>
             <label className={ui.label} htmlFor={`correct-reason-${purchaseId}`}>
-              Reason for correction <span className={ui.muted}>(optional)</span>
+              Reason for correction
             </label>
             <input
               id={`correct-reason-${purchaseId}`}
@@ -218,12 +218,9 @@ export function PurchaseRecordActions({
           <h2 id={`void-title-${purchaseId}`} className={ui.dialogTitle}>
             Void this purchase?
           </h2>
-          <p className={ui.muted}>
-            The record and its history stay in the project. It will no longer count as a purchase.
-          </p>
           <div className={ui.field}>
             <label className={ui.label} htmlFor={`void-reason-${purchaseId}`}>
-              Reason <span className={ui.muted}>(optional)</span>
+              Reason
             </label>
             <input
               id={`void-reason-${purchaseId}`}

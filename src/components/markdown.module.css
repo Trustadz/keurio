@@ -34,7 +34,7 @@
 
 .markdown code {
   border-radius: 0.3rem;
-  background: #eef4fc;
+  background: var(--color-code-bg);
   padding: 0.08rem 0.28rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.86em;
@@ -43,8 +43,8 @@
 .markdown pre {
   overflow-x: auto;
   border-radius: var(--radius-sm);
-  background: #0f2342;
-  color: #e8f1ff;
+  background: var(--color-code-bg);
+  color: var(--color-code-ink);
   padding: 0.7rem;
 }
 

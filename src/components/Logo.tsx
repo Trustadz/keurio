@@ -1,11 +1,11 @@
 import Image from "next/image";
 import styles from "./logo.module.css";
 
-export function Logo({ large = false, tagline = false }: { large?: boolean; tagline?: boolean }) {
+export function Logo({ large = false }: { large?: boolean }) {
   return (
     <span className={styles.logo}>
       <Image
-        src="/keurio-mark.svg"
+        src="/keari-mark.svg"
         alt=""
         width={large ? 64 : 44}
         height={large ? 64 : 44}
@@ -15,9 +15,8 @@ export function Logo({ large = false, tagline = false }: { large?: boolean; tagl
       />
       <span className={styles.text}>
         <span className={large ? `${styles.wordmark} ${styles.largeWordmark}` : styles.wordmark}>
-          Keurio
+          Keari
         </span>
-        {tagline ? <span className={styles.tagline}>Capture. Compare. Decide.</span> : null}
       </span>
     </span>
   );

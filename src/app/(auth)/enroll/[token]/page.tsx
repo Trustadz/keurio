@@ -24,10 +24,7 @@ export default async function EnrollPage({
     return (
       <div>
         <h1 className={styles.heading}>Enrollment link unavailable</h1>
-        <p className={styles.lede}>
-          This link is invalid, expired, or has already been used. Ask a Keurio administrator for
-          a new single-use link.
-        </p>
+        <p className={styles.lede}>This link is invalid, expired, or has already been used.</p>
         <Link href="/login" className={styles.finePrint}>
           Go to sign in
         </Link>
@@ -40,10 +37,7 @@ export default async function EnrollPage({
     return (
       <div>
         <h1 className={styles.heading}>Sign out first</h1>
-        <p className={styles.lede}>
-          You are signed in as {existing.name}. Enrollment links must be opened while signed out
-          so the passkey is attached to the right account.
-        </p>
+        <p className={styles.lede}>Signed in as {existing.name}.</p>
         <Link href="/login" className={styles.finePrint}>
           Go to sign in
         </Link>
@@ -55,9 +49,7 @@ export default async function EnrollPage({
     <div>
       <h1 className={styles.heading}>Set up your passkey</h1>
       <p className={styles.lede}>
-        Hello, {enrollment.userName}. Create a passkey for{" "}
-        <strong>{enrollment.userEmail}</strong> on this device. You can add more devices later
-        from Settings.
+        {enrollment.userName} · {enrollment.userEmail}
       </p>
       <EnrollForm token={token} />
     </div>

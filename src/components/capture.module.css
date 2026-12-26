@@ -31,11 +31,11 @@
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
   color: var(--color-primary-strong);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 2px var(--color-focus-shadow);
 }
 
 .modeOption input:focus-visible + .modeCard {
-  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline: 3px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 

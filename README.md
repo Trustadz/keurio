@@ -1,8 +1,8 @@
-# Keurio
+# Keari
 
 **Discover. Compare. Decide.**
 
-Keurio is a self-hosted household purchase manager: a globally prioritised purchase
+Keari is a self-hosted household purchase manager: a globally prioritised purchase
 board, product research and comparison, a shared wishlist, price history and
 explicit purchase records. It is built for a household owner and partner, with
 separate identities for people and agents.
@@ -23,7 +23,7 @@ Implemented in this repository:
 - Project board (workflow columns) and one household-wide priority list. Moving a
   card changes only its stage; reordering is a separate action.
 - Project-scoped products with candidate/shortlisted/selected/rejected status,
-  target price, optional URL/image, and manual editing.
+  target price, source URL, uploaded image, image URL fallback, and manual editing.
 - Project sharing with scoped roles (owner, contributor, researcher, price
   monitor, purchase manager, viewer), default-deny grants and app roles.
 - Passkey account bootstrap and sign-in, PocketID/OIDC sign-in when configured,
@@ -34,8 +34,17 @@ Implemented in this repository:
   action.
 - Markdown comments with edits and revision history, durable activity events,
   actor/initiator/time/reason provenance, and an activity feed.
+- Project cover and product image upload with local media storage, plus the
+  existing external product image URL fallback.
 - Archive/restore, search within accessible projects, account settings, admin
   account management and passkey management.
+- Inline click-to-edit for project titles, product names and the account display
+  name; Enter or click-away saves, Escape cancels.
+- Auto dark mode with Auto/Light/Dark switcher in the profile overflow, a Profile
+  settings entry, and fixed mobile bottom navigation.
+- UI copy is intentionally limited to labels, values, controls, errors and
+  necessary status. There are no subtitles, explanatory paragraphs, helper hints
+  or instructional empty states.
 - Docker Compose deployment, a public container image build, migrations, CI, and
   unit/integration/E2E test suites.
 
@@ -66,8 +75,8 @@ Not implemented (planned later):
 | [docs/review.md](docs/review.md) | Initial product/architecture review |
 | [docs/decisions/2026-12-24-m1-boundaries.md](docs/decisions/2026-12-24-m1-boundaries.md) | M0/M1 decisions made during implementation |
 
-The included [keurio-logo.png](assets/keurio-logo.png) was the starting mark. The
-application now uses a blue kea mark in [public/keurio-mark.svg](public/keurio-mark.svg);
+The included [keari-logo.png](assets/keari-logo.png) was the starting mark. The
+application now uses a blue kea mark in [public/keari-mark.svg](public/keari-mark.svg);
 it is an SVG mark, not a finished brand system.
 
 ## Requirements
@@ -81,18 +90,18 @@ it is an SVG mark, not a finished brand system.
 ## Run with Docker Compose
 
 The public image is published by GitHub Actions to
-`ghcr.io/trustadz/keurio:latest`. The Compose file can also build from source.
+`ghcr.io/trustadz/keari:latest`. The Compose file can also build from source.
 
 ```bash
-git clone https://github.com/Trustadz/keurio.git
-cd keurio
+git clone https://github.com/Trustadz/keari.git
+cd keari
 cp .env.example .env
 ```
 
 Edit `.env`:
 
 - `APP_URL` must be the exact public origin users open in the browser, for
-  example `https://keurio.home.example`. It controls cookies, CSRF, passkeys,
+  example `https://keari.home.example`. It controls cookies, CSRF, passkeys,
   enrollment links and the PocketID callback. Do not include a trailing slash.
 - Set a long random `BETTER_AUTH_SECRET` and a database password.
 - Set `POSTGRES_*` and optionally `APP_HOSTNAME`.
@@ -111,19 +120,20 @@ versioned migrations before the app and worker start.
 Create the first administrator and get a single-use enrollment link:
 
 ```bash
-docker compose exec app npm run keurio -- bootstrap \
+docker compose exec app npm run keari -- bootstrap \
   --name "Your name" --email you@example.com
 ```
 
 Open the printed link in a browser on the device that should hold the first
 passkey. There is no password and no verification email. The link is single-use
-and expires; Keurio stores only its hash. After the first admin exists, the
+and expires; Keari stores only its hash. After the first admin exists, the
 bootstrap command refuses to run again.
 
 If you use an existing reverse proxy, point it at the Compose app port (default
 `3000` on the host) and set `APP_URL` to the public URL. The Compose file maps
-`./backup` to `/backup` for later backup work; the automatic backup/restore
-command and restore drill are M4 work and are not implemented here.
+`./backup` to `/backup` for later backup work and keeps uploaded images in the
+`uploads` named volume at `/data/uploads`. The automatic backup/restore command
+and restore drill are M4 work and are not implemented here.
 
 ### PocketID
 
@@ -134,30 +144,30 @@ ${APP_URL}/api/auth/callback/pocketid
 ```
 
 Then set `POCKETID_ISSUER`, `POCKETID_CLIENT_ID` and `POCKETID_CLIENT_SECRET`.
-Users must already have a Keurio account with the same email identifier;
+Users must already have a Keari account with the same email identifier;
 PocketID sign-in does not auto-create accounts and does not bypass project
 grants. The E2E suite validates this flow with a mock OIDC provider. The real
 household provider still needs to be connected and tested on the home server.
 
 ### Sign-in, recovery and administration
 
-Keurio has no email capability and no email/password login. Accounts are
+Keari has no email capability and no email/password login. Accounts are
 passwordless:
 
 ```bash
 # Give an existing account a new single-use passkey enrollment link
-docker compose exec app npm run keurio -- users enroll \
+docker compose exec app npm run keari -- users enroll \
   --email user@example.com --purpose recovery
 
 # Create an account and get an invite link
-docker compose exec app npm run keurio -- users create \
+docker compose exec app npm run keari -- users create \
   --name "Partner" --email partner@example.com --role user
 
 # Other operator commands
-docker compose exec app npm run keurio -- users list
-docker compose exec app npm run keurio -- users promote --email user@example.com
-docker compose exec app npm run keurio -- users disable --email user@example.com
-docker compose exec app npm run keurio -- users clear-passkeys --email user@example.com
+docker compose exec app npm run keari -- users list
+docker compose exec app npm run keari -- users promote --email user@example.com
+docker compose exec app npm run keari -- users disable --email user@example.com
+docker compose exec app npm run keari -- users clear-passkeys --email user@example.com
 ```
 
 Application roles are Admin and User. App administration does not grant access to
@@ -169,11 +179,11 @@ administrator cannot be disabled or demoted through the app.
 Setting `TEST_ENVIRONMENT=true` enables a deliberately unsafe, test-only mode:
 
 - Visiting the app without a session automatically signs in as the seeded
-  `Test Admin` (`test-admin@keurio.local`, app role Admin). No passkey is
+  `Test Admin` (`test-admin@keari.local`, app role Admin). No passkey is
   required.
-- A warning bar appears at the top of every app page. Its action switches the
+- A test bar appears at the top of every app page. Its action switches the
   current session to the seeded non-admin `Test Member`
-  (`test-member@keurio.local`, app role User) and back.
+  (`test-member@keari.local`, app role User) and back.
 - The accounts are created idempotently on first use. If they were disabled or
   had their app role changed during testing, the next test sign-in restores their
   enabled state and expected role.
@@ -192,7 +202,8 @@ TEST_ENVIRONMENT=true APP_URL=http://localhost:3000 npm run start
 ```
 
 Use a separate database for that process. The automated test-env E2E uses the
-same isolated test database as the other E2E tests.
+same isolated test database as the other E2E tests. The test-only accounts use
+`test-admin@keari.local` and `test-member@keari.local`.
 
 ## Local development
 
@@ -248,13 +259,14 @@ publish workflow is separate.
 
 ## Architecture and decisions
 
-Keurio is a modular monolith. The Next.js web entry point and the pg-boss worker
+Keari is a modular monolith. The Next.js web entry point and the pg-boss worker
 are entry points to the same codebase with one PostgreSQL database. Modules own
 their data and expose typed application interfaces; cross-module orchestration
 lives in `src/application` and the composition root, not in routes or jobs.
 
 Key implementation decisions are recorded in
-[docs/decisions/2026-12-24-m1-boundaries.md](docs/decisions/2026-12-24-m1-boundaries.md).
+[docs/decisions/2026-12-24-m1-boundaries.md](docs/decisions/2026-12-24-m1-boundaries.md)
+and [docs/decisions/2026-12-26-keari-ui-media.md](docs/decisions/2026-12-26-keari-ui-media.md).
 In particular: passkeys/PocketID instead of email/password or email links, a
 principal table for future agents and scoped grants, capture URLs stored as
 unverified product references rather than offers, and the purchased workflow
@@ -278,6 +290,10 @@ not a promise of production monitoring coverage.
 - The app and worker are non-root. The database port is bound to localhost only.
 - The image contains the app, worker, CLI and migration files; secrets are
   supplied at runtime, not baked in.
+- Uploaded images live under `UPLOAD_DIR` (`/data/uploads` in Compose). Project
+  and product image routes enforce project membership; uploads are limited to
+  PNG, JPEG and WebP, 5 MB, and checked by file signature. There is no image
+  resizing, antivirus scan, asset deletion/cleanup or CDN in this version.
 - The repository is public and the image is intended to be pullable without
   credentials. Do not commit the local `.env`, backups, Playwright browsers or
   extracted evidence.

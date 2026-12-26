@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 import { load } from "cheerio";
 
 const USER_AGENT =
-  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36 KeurioExtractionSpike/1.0";
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36 KeariExtractionSpike/1.0";
 
 const targets = [
   {
@@ -226,7 +226,7 @@ for (const target of targets) {
     const renderedHtml = await page.content();
     const renderedExtraction = extractFromHtml(renderedHtml, page.url(), selectors);
     const brokenSelectorCount = await page
-      .locator("#keurio-intentionally-broken-price-selector")
+      .locator("#keari-intentionally-broken-price-selector")
       .count();
 
     const secondPage = await context.newPage();

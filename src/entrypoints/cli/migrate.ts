@@ -8,18 +8,18 @@ export async function runMigrations(): Promise<void> {
   await migrate(db, {
     migrationsFolder: "drizzle",
     migrationsSchema: "platform",
-    migrationsTable: "keurio_migrations",
+    migrationsTable: "keari_migrations",
   });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runMigrations()
     .then(async () => {
-      console.log("Keurio migrations applied.");
+      console.log("Keari migrations applied.");
       await closeDb();
     })
     .catch(async (error: unknown) => {
-      console.error("Keurio migrations failed.");
+      console.error("Keari migrations failed.");
       console.error(error instanceof Error ? error.message : error);
       await closeDb().catch(() => undefined);
       process.exitCode = 1;

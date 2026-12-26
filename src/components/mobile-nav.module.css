@@ -1,0 +1,33 @@
+.nav {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .link {
+    display: grid;
+    justify-items: center;
+    gap: 0.18rem;
+    padding: 0.55rem 0.2rem 0.6rem;
+    color: var(--color-muted);
+    font-size: 0.68rem;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .active {
+    color: var(--color-primary-strong);
+  }
+}

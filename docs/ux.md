@@ -1,4 +1,4 @@
-# Keurio — Interaction guide
+# Keari — Interaction guide
 
 This is a low-fidelity navigation and workflow guide, not a pixel-perfect design or an instruction to copy Kapo. Prioritise a useful, consistent and accessible interface. Use project/product language consistently. Build actual user interactions rather than placeholder controls.
 
@@ -46,4 +46,13 @@ Record quantity (default 1), time and optional actual price, currency and retail
 
 ## Visual identity and accessibility
 
-Working name Keurio; clean, flat kea-inspired logo, olive/orange accents, neutral surfaces and readable typography. Design can evolve; avoid cloning proprietary UIs or importing Kapo's styling as a requirement. Use semantic forms/table headings, keyboard navigation, focus, accessible labels, sufficient contrast, and textual status alongside colour. Do not place decorative UI elements that do not convey information. Empty/loading/error states must be useful, with actual actions. Minimal motion and responsive layout; validate on desktop and a phone-size viewport. An icon is not the entire design system.
+Name Keari; clean, flat kea-inspired logo, blue accents, neutral surfaces and readable typography. Design can evolve; avoid cloning proprietary UIs or importing Kapo's styling as a requirement. Use semantic forms/table headings, keyboard navigation, focus, accessible labels, sufficient contrast, and textual status alongside colour. Do not place decorative UI elements that do not convey information. Empty/loading/error states must be useful, with actual actions. Minimal motion and responsive layout; validate on desktop and a phone-size viewport. An icon is not the entire design system.
+
+### Copy and editing
+
+- No subtitles, explanatory paragraphs, helper text, instructional hints, instructional placeholders, or empty-state instructions. Labels, values, controls, errors, and directly necessary status only. Do not introduce such copy unless explicitly asked.
+- Single-line values are click-to-edit on their display surface, with Enter/click-away to save and Escape to cancel.
+- A theme control (Auto/Light/Dark) is available from the profile overflow; Auto follows the operating system.
+- Mobile gets fixed bottom navigation; desktop uses the top navigation.
+- Project titles, product names and the account display name are click-to-edit. Enter or click-away saves; Escape cancels.
+- Project and product images can be uploaded from their edit surfaces. Images are optional; a product can still use an external image URL.

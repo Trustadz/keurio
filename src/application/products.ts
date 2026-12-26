@@ -5,6 +5,7 @@ import {
   recordAuditEvent,
   type ActivityItem,
 } from "@/modules/activity/public";
+import { getAsset } from "@/modules/media/public";
 import {
   listPurchaseRecordsForProduct,
   type PurchaseRecordDto,
@@ -49,11 +50,16 @@ export async function addProduct(
     description?: string | null;
     sourceUrl?: string | null;
     imageUrl?: string | null;
+    imageAssetId?: string | null;
     targetAmount?: string | null;
     targetCurrency?: string | null;
   },
 ): Promise<ProductDto> {
   await requireProjectPermission(db, actor, input.projectId, "product.manage");
+  if (input.imageAssetId) {
+    const asset = await getAsset(db, input.imageAssetId);
+    if (!asset) throw new AppError("validation", "Image not found");
+  }
   const targetPrice = parseOptionalMoney(
     input.targetAmount,
     input.targetCurrency,
@@ -69,6 +75,7 @@ export async function addProduct(
       description: input.description,
       sourceUrl: input.sourceUrl,
       imageUrl: input.imageUrl,
+      imageAssetId: input.imageAssetId,
       targetPrice,
       createdBy: actor.id,
     });
@@ -95,6 +102,7 @@ function sameProduct(left: ProductDto, right: ProductDto): boolean {
     left.description === right.description &&
     left.sourceUrl === right.sourceUrl &&
     left.imageUrl === right.imageUrl &&
+    left.imageAssetId === right.imageAssetId &&
     JSON.stringify(left.targetPrice) === JSON.stringify(right.targetPrice)
   );
 }
@@ -111,6 +119,7 @@ export async function updateProductDetails(
     description?: string | null;
     sourceUrl?: string | null;
     imageUrl?: string | null;
+    imageAssetId?: string | null;
     targetAmount?: string | null;
     targetCurrency?: string | null;
     reason?: string | null;
@@ -128,6 +137,7 @@ export async function updateProductDetails(
     description?: string | null;
     sourceUrl?: string | null;
     imageUrl?: string | null;
+    imageAssetId?: string | null;
     targetPrice?: Money | null;
   } = {};
   if (input.name !== undefined) changes.name = input.name;
@@ -137,6 +147,13 @@ export async function updateProductDetails(
   if (input.description !== undefined) changes.description = input.description;
   if (input.sourceUrl !== undefined) changes.sourceUrl = input.sourceUrl;
   if (input.imageUrl !== undefined) changes.imageUrl = input.imageUrl;
+  if (input.imageAssetId !== undefined) {
+    if (input.imageAssetId) {
+      const asset = await getAsset(db, input.imageAssetId);
+      if (!asset) throw new AppError("validation", "Image not found");
+    }
+    changes.imageAssetId = input.imageAssetId;
+  }
   if (input.targetAmount !== undefined) {
     changes.targetPrice = parseOptionalMoney(
       input.targetAmount,

@@ -250,7 +250,7 @@ export function ActivityTimeline({
   showProject?: boolean;
 }) {
   if (items.length === 0) {
-    return <p className={styles.empty}>No comments or changes yet.</p>;
+    return <p className={styles.empty}>No activity.</p>;
   }
   return (
     <ol className={styles.timeline}>

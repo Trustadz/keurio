@@ -14,6 +14,7 @@ export const product = productsSchema.table(
     description: text("description"),
     sourceUrl: text("source_url"),
     imageUrl: text("image_url"),
+    imageAssetId: text("image_asset_id"),
     status: text("status", {
       enum: ["candidate", "shortlisted", "selected", "rejected"],
     })

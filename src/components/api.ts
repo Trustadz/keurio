@@ -10,6 +10,32 @@ export class ApiRequestError extends Error {
   }
 }
 
+export async function apiUpload(file: File): Promise<{ id: string; contentType: string; byteSize: number }> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch("/api/v1/media", {
+    method: "POST",
+    body: form,
+    credentials: "same-origin",
+  });
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new ApiRequestError("The server returned an unexpected response.", "internal", response.status);
+  }
+  if (!response.ok) {
+    const error = (payload as { error?: { code?: string; message?: string } }).error;
+    throw new ApiRequestError(
+      error?.message ?? "The request failed.",
+      error?.code ?? "internal",
+      response.status,
+    );
+  }
+  return (payload as { data: { id: string; contentType: string; byteSize: number } }).data;
+}
+
 export async function apiRequest<T>(
   url: string,
   options: { method?: string; body?: unknown } = {},

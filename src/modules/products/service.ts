@@ -19,6 +19,7 @@ export interface ProductDto {
   description: string | null;
   sourceUrl: string | null;
   imageUrl: string | null;
+  imageAssetId: string | null;
   status: ProductStatus;
   targetPrice: Money | null;
   createdBy: string;
@@ -37,6 +38,7 @@ function toProductDto(row: typeof product.$inferSelect): ProductDto {
     description: row.description,
     sourceUrl: row.sourceUrl,
     imageUrl: row.imageUrl,
+    imageAssetId: row.imageAssetId,
     status: row.status,
     targetPrice: moneyFromParts(row.targetPriceAmountMinor, row.targetPriceCurrency),
     createdBy: row.createdBy,
@@ -155,6 +157,7 @@ export async function createProduct(
     description?: string | null;
     sourceUrl?: string | null;
     imageUrl?: string | null;
+    imageAssetId?: string | null;
     targetPrice?: Money | null;
     createdBy: string;
   },
@@ -173,6 +176,7 @@ export async function createProduct(
     description: normalizeOptionalText(input.description, "Description", 4000),
     sourceUrl: normalizeOptionalUrl(input.sourceUrl, "Source URL"),
     imageUrl: normalizeOptionalUrl(input.imageUrl, "Image URL"),
+    imageAssetId: input.imageAssetId ?? null,
     targetPriceAmountMinor: input.targetPrice?.amountMinor ?? null,
     targetPriceCurrency: input.targetPrice ? normalizeCurrency(input.targetPrice.currency) : null,
     createdBy: input.createdBy,
@@ -191,6 +195,7 @@ export async function updateProduct(
     description?: string | null;
     sourceUrl?: string | null;
     imageUrl?: string | null;
+    imageAssetId?: string | null;
     targetPrice?: Money | null;
   },
 ): Promise<ProductDto> {
@@ -204,6 +209,7 @@ export async function updateProduct(
   }
   if (input.sourceUrl !== undefined) values.sourceUrl = normalizeOptionalUrl(input.sourceUrl, "Source URL");
   if (input.imageUrl !== undefined) values.imageUrl = normalizeOptionalUrl(input.imageUrl, "Image URL");
+  if (input.imageAssetId !== undefined) values.imageAssetId = input.imageAssetId;
   if (input.targetPrice !== undefined) {
     if (input.targetPrice && input.targetPrice.amountMinor < 0) {
       throw new AppError("validation", "Target price cannot be negative");

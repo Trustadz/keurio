@@ -7,6 +7,7 @@ export interface ProjectCardData {
   productName: string | null;
   productStatus: ProductStatus | null;
   imageUrl: string | null;
+  projectImageUrl: string | null;
   targetPrice: string | null;
   budget: string | null;
   blockerNote: string | null;

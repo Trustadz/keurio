@@ -1,7 +1,7 @@
-# Keurio — Product definition
+# Keari — Product definition
 
 **Status:** MVP foundation · 2026-12-24  
-**Working name:** Keurio  
+**Name:** Keari  
 **Product owner:** household operator / user  
 **Audience:** product owner, designers and AI coding agents
 
@@ -9,13 +9,13 @@ This document describes what the product must achieve, not a fully specified fin
 
 ## 1. Purpose
 
-Keurio is a self-hosted web application for managing purchasing intentions over time. It combines product research, a prioritised purchase board, shared wishlists, price history and decision context. Its primary users are a household owner and partner, with separately identifiable AI agents as contributors.
+Keari is a self-hosted web application for managing purchasing intentions over time. It combines product research, a prioritised purchase board, shared wishlists, price history and decision context. Its primary users are a household owner and partner, with separately identifiable AI agents as contributors.
 
 The problem is not a shortage of product listings. It is the effort of remembering what matters, comparing products, tracking changing market conditions, and coordinating purchases without repeating research or maintaining spreadsheets.
 
 Success means users spend more time comparing and deciding, less time typing and maintaining monitoring rules. The product must work for a €4 paint bottle just as naturally as for a television requiring weeks of research.
 
-Keurio is a standalone product. It may communicate with other household apps, including Kapo, through APIs in future. It is built from a clean repository using established frameworks, **not forked from or dependent on Kapo**.
+Keari is a standalone product. It may communicate with other household apps, including Kapo, through APIs in future. It is built from a clean repository using established frameworks, **not forked from or dependent on Kapo**.
 
 ## 2. Product principles
 
@@ -94,7 +94,7 @@ V1 assumes a project-scoped product record, not a universal product catalogue. S
 - Project roles are collections of permissions (default Owner, Contributor, Researcher, Price Monitor, Purchase Manager, Viewer). Admins can define additional roles. Humans and agents use the same permission mechanism. Project owners manage sharing; absence of grants means denial.
 - Establish project-scoped role assignments and additive inheritance from a granted scope to its subordinate products. Product-level direct assignment is designed for, but full editing UI and exceptional deny/override policies are deferred in MVP. Application administration grants do not automatically cascade into private project data.
 - Independent registered agent/service identities, separate from humans, authenticated using revocable credentials. Audit actual actor and initiator separately. No trusting a client-supplied agent identity. User chooses which operations agents may perform.
-- REST API and MCP tools call the same validated operations and enforce the same access controls. External clients can do periodic or on-demand research; Keurio owns price-monitoring scheduling and may invoke a configurable AI/agent endpoint for extraction assistance. External research, model/provider choice and orchestration are pluggable. Normal manual workflows work without AI.
+- REST API and MCP tools call the same validated operations and enforce the same access controls. External clients can do periodic or on-demand research; Keari owns price-monitoring scheduling and may invoke a configurable AI/agent endpoint for extraction assistance. External research, model/provider choice and orchestration are pluggable. Normal manual workflows work without AI.
 - Agents may populate sourced facts and offers (with appropriate permissions); new alternatives can be added as suggested candidates. They may propose assessments and recommendations, not silently change a user's qualification, requirements, project priority, selection or rejection decision. Human-authorised decisions remain explicit; model suggestions are not user approval.
 
 ## 5. MVP release and feedback

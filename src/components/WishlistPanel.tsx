@@ -65,10 +65,6 @@ export function WishlistPanel({
             <h2 className={ui.panelTitle}>
               <Heart size={16} aria-hidden="true" /> Wishlist
             </h2>
-            <p className={ui.panelSubtitle}>
-              A shared view of projects and their intended products. Membership is independent
-              of status and priority.
-            </p>
           </div>
         </div>
         {canManage ? (
@@ -87,7 +83,7 @@ export function WishlistPanel({
               <option value="alternatives">Alternatives acceptable</option>
             </select>
             <label className={ui.label} htmlFor="wishlist-notes">
-              Notes <span className={ui.muted}>(optional)</span>
+              Notes
             </label>
             <textarea
               id="wishlist-notes"
@@ -117,7 +113,7 @@ export function WishlistPanel({
           <p className={ui.muted}>
             {intent
               ? `${WISHLIST_PREFERENCE_LABELS[intent.preference]}${intent.notes ? ` · ${intent.notes}` : ""}`
-              : "Not on the wishlist."}
+              : "Not on wishlist."}
           </p>
         )}
       </div>
