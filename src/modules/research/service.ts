@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { type DatabaseExecutor } from "@/platform/db";
 import { AppError } from "@/shared/errors";
-import { qualification, requirement } from "./schema";
+import { qualification, requirement, source, specEquivalence, specField, specification } from "./schema";
 
 export const MOSCOW_VALUES = ["must", "should", "could", "wont"] as const;
 export type Moscow = (typeof MOSCOW_VALUES)[number];
@@ -24,6 +24,53 @@ export interface RequirementDto {
   updatedAt: Date;
 }
 
+export interface SourceDto {
+  id: string;
+  projectId: string;
+  productId: string | null;
+  url: string;
+  title: string | null;
+  publisher: string | null;
+  retrievedAt: Date | null;
+  note: string | null;
+  createdBy: string;
+  createdAt: Date;
+}
+
+export interface SpecFieldDto {
+  id: string;
+  projectId: string;
+  label: string;
+  equivalenceId: string | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SpecEquivalenceDto {
+  id: string;
+  projectId: string;
+  label: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SpecificationDto {
+  id: string;
+  projectId: string;
+  productId: string;
+  fieldId: string;
+  value: string;
+  unit: string | null;
+  note: string | null;
+  sourceId: string | null;
+  archivedAt: Date | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface QualificationDto {
   id: string;
   projectId: string;
@@ -38,6 +85,22 @@ export interface QualificationDto {
 }
 
 function toRequirementDto(row: typeof requirement.$inferSelect): RequirementDto {
+  return row;
+}
+
+function toSourceDto(row: typeof source.$inferSelect): SourceDto {
+  return row;
+}
+
+function toSpecFieldDto(row: typeof specField.$inferSelect): SpecFieldDto {
+  return row;
+}
+
+function toSpecEquivalenceDto(row: typeof specEquivalence.$inferSelect): SpecEquivalenceDto {
+  return row;
+}
+
+function toSpecificationDto(row: typeof specification.$inferSelect): SpecificationDto {
   return row;
 }
 
@@ -308,4 +371,384 @@ export async function setQualification(
     .returning();
   if (!row) throw new Error("Qualification could not be saved");
   return toQualificationDto(row);
+}
+
+function normalizeOptional(value: string | null | undefined, field: string, max: number): string | null {
+  if (value === undefined || value === null) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > max) throw new AppError("validation", `${field} is too long`);
+  return trimmed;
+}
+
+function validateSpecValue(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) throw new AppError("validation", "Specification value is required");
+  if (trimmed.length > 500) throw new AppError("validation", "Specification value is too long");
+  return trimmed;
+}
+
+function validateLabel(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) throw new AppError("validation", "Specification field is required");
+  if (trimmed.length > 120) throw new AppError("validation", "Specification field is too long");
+  return trimmed;
+}
+
+function normalizeSourceUrl(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) throw new AppError("validation", "Source URL is required");
+  if (trimmed.length > 2048) throw new AppError("validation", "Source URL is too long");
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new AppError("validation", "Source URL must be a valid URL");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new AppError("validation", "Source URL must use http or https");
+  }
+  if (parsed.username || parsed.password) {
+    throw new AppError("validation", "Source URL must not contain credentials");
+  }
+  return parsed.toString();
+}
+
+function parseRetrievedAt(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new AppError("validation", "Source date must be YYYY-MM-DD");
+  }
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) throw new AppError("validation", "Source date is invalid");
+  return parsed;
+}
+
+async function createSource(
+  executor: DatabaseExecutor,
+  input: {
+    projectId: string;
+    productId: string | null;
+    url: string;
+    title?: string | null;
+    publisher?: string | null;
+    retrievedAt?: string | null;
+    note?: string | null;
+    createdBy: string;
+  },
+): Promise<SourceDto> {
+  const id = randomUUID();
+  await executor.insert(source).values({
+    id,
+    projectId: input.projectId,
+    productId: input.productId,
+    url: normalizeSourceUrl(input.url),
+    title: normalizeOptional(input.title, "Source title", 300),
+    publisher: normalizeOptional(input.publisher, "Publisher", 200),
+    retrievedAt: parseRetrievedAt(input.retrievedAt),
+    note: normalizeOptional(input.note, "Source note", 2000),
+    createdBy: input.createdBy,
+  });
+  const [row] = await executor.select().from(source).where(eq(source.id, id)).limit(1);
+  if (!row) throw new Error("Source could not be loaded");
+  return toSourceDto(row);
+}
+
+export async function getSource(executor: DatabaseExecutor, sourceId: string): Promise<SourceDto | null> {
+  const [row] = await executor.select().from(source).where(eq(source.id, sourceId)).limit(1);
+  return row ? toSourceDto(row) : null;
+}
+
+export async function listSources(executor: DatabaseExecutor, projectId: string): Promise<SourceDto[]> {
+  const rows = await executor
+    .select()
+    .from(source)
+    .where(eq(source.projectId, projectId))
+    .orderBy(asc(source.createdAt));
+  return rows.map(toSourceDto);
+}
+
+export async function getSpecField(executor: DatabaseExecutor, fieldId: string): Promise<SpecFieldDto | null> {
+  const [row] = await executor.select().from(specField).where(eq(specField.id, fieldId)).limit(1);
+  return row ? toSpecFieldDto(row) : null;
+}
+
+export async function listSpecFields(executor: DatabaseExecutor, projectId: string): Promise<SpecFieldDto[]> {
+  const rows = await executor
+    .select()
+    .from(specField)
+    .where(eq(specField.projectId, projectId))
+    .orderBy(asc(specField.label));
+  return rows.map(toSpecFieldDto);
+}
+
+export async function findOrCreateSpecField(
+  executor: DatabaseExecutor,
+  input: { projectId: string; label: string; createdBy: string },
+): Promise<SpecFieldDto> {
+  const label = validateLabel(input.label);
+  const [existing] = await executor
+    .select()
+    .from(specField)
+    .where(and(eq(specField.projectId, input.projectId), eq(specField.label, label)))
+    .limit(1);
+  if (existing) return toSpecFieldDto(existing);
+  const id = randomUUID();
+  await executor.insert(specField).values({
+    id,
+    projectId: input.projectId,
+    label,
+    createdBy: input.createdBy,
+  });
+  return (await getSpecField(executor, id)) as SpecFieldDto;
+}
+
+export async function getSpecEquivalence(
+  executor: DatabaseExecutor,
+  equivalenceId: string,
+): Promise<SpecEquivalenceDto | null> {
+  const [row] = await executor
+    .select()
+    .from(specEquivalence)
+    .where(eq(specEquivalence.id, equivalenceId))
+    .limit(1);
+  return row ? toSpecEquivalenceDto(row) : null;
+}
+
+export async function listSpecEquivalences(
+  executor: DatabaseExecutor,
+  projectId: string,
+): Promise<SpecEquivalenceDto[]> {
+  const rows = await executor
+    .select()
+    .from(specEquivalence)
+    .where(eq(specEquivalence.projectId, projectId))
+    .orderBy(asc(specEquivalence.label));
+  return rows.map(toSpecEquivalenceDto);
+}
+
+export async function listSpecifications(
+  executor: DatabaseExecutor,
+  projectId: string,
+  options: { includeArchived?: boolean } = {},
+): Promise<SpecificationDto[]> {
+  const condition = options.includeArchived
+    ? eq(specification.projectId, projectId)
+    : and(eq(specification.projectId, projectId), sql`${specification.archivedAt} IS NULL`);
+  const rows = await executor
+    .select()
+    .from(specification)
+    .where(condition)
+    .orderBy(asc(specification.createdAt), asc(specification.id));
+  return rows.map(toSpecificationDto);
+}
+
+export async function getSpecification(
+  executor: DatabaseExecutor,
+  specificationId: string,
+): Promise<SpecificationDto | null> {
+  const [row] = await executor
+    .select()
+    .from(specification)
+    .where(eq(specification.id, specificationId))
+    .limit(1);
+  return row ? toSpecificationDto(row) : null;
+}
+
+export async function createSpecification(
+  executor: DatabaseExecutor,
+  input: {
+    projectId: string;
+    productId: string;
+    label: string;
+    value: string;
+    unit?: string | null;
+    note?: string | null;
+    source?: {
+      url: string;
+      title?: string | null;
+      publisher?: string | null;
+      retrievedAt?: string | null;
+      note?: string | null;
+    } | null;
+    createdBy: string;
+  },
+): Promise<SpecificationDto> {
+  const field = await findOrCreateSpecField(executor, {
+    projectId: input.projectId,
+    label: input.label,
+    createdBy: input.createdBy,
+  });
+  const createdSource = input.source?.url.trim()
+    ? await createSource(executor, {
+        projectId: input.projectId,
+        productId: input.productId,
+        url: input.source.url,
+        title: input.source.title,
+        publisher: input.source.publisher,
+        retrievedAt: input.source.retrievedAt,
+        note: input.source.note,
+        createdBy: input.createdBy,
+      })
+    : null;
+  const id = randomUUID();
+  await executor.insert(specification).values({
+    id,
+    projectId: input.projectId,
+    productId: input.productId,
+    fieldId: field.id,
+    value: validateSpecValue(input.value),
+    unit: normalizeOptional(input.unit, "Unit", 80),
+    note: normalizeOptional(input.note, "Specification note", 2000),
+    sourceId: createdSource?.id ?? null,
+    createdBy: input.createdBy,
+  });
+  return (await getSpecification(executor, id)) as SpecificationDto;
+}
+
+export async function updateSpecification(
+  executor: DatabaseExecutor,
+  specificationId: string,
+  input: {
+    label?: string;
+    value?: string;
+    unit?: string | null;
+    note?: string | null;
+    source?:
+      | {
+          url: string;
+          title?: string | null;
+          publisher?: string | null;
+          retrievedAt?: string | null;
+          note?: string | null;
+        }
+      | null;
+  },
+): Promise<SpecificationDto> {
+  const before = await getSpecification(executor, specificationId);
+  if (!before) throw new AppError("not_found", "Specification not found");
+  const values: Partial<typeof specification.$inferInsert> = {};
+  if (input.label !== undefined) {
+    const field = await findOrCreateSpecField(executor, {
+      projectId: before.projectId,
+      label: input.label,
+      createdBy: before.createdBy,
+    });
+    if (field.id !== before.fieldId) values.fieldId = field.id;
+  }
+  if (input.value !== undefined) values.value = validateSpecValue(input.value);
+  if (input.unit !== undefined) values.unit = normalizeOptional(input.unit, "Unit", 80);
+  if (input.note !== undefined) values.note = normalizeOptional(input.note, "Specification note", 2000);
+  if (input.source !== undefined) {
+    if (!input.source || !input.source.url.trim()) {
+      values.sourceId = null;
+    } else {
+      const existingSource = before.sourceId ? await getSource(executor, before.sourceId) : null;
+      if (existingSource) {
+        await executor
+          .update(source)
+          .set({
+            url: normalizeSourceUrl(input.source.url),
+            title: normalizeOptional(input.source.title, "Source title", 300),
+            publisher: normalizeOptional(input.source.publisher, "Publisher", 200),
+            retrievedAt: parseRetrievedAt(input.source.retrievedAt),
+            note: normalizeOptional(input.source.note, "Source note", 2000),
+          })
+          .where(eq(source.id, existingSource.id));
+      } else {
+        const created = await createSource(executor, {
+          projectId: before.projectId,
+          productId: before.productId,
+          url: input.source.url,
+          title: input.source.title,
+          publisher: input.source.publisher,
+          retrievedAt: input.source.retrievedAt,
+          note: input.source.note,
+          createdBy: before.createdBy,
+        });
+        values.sourceId = created.id;
+      }
+    }
+  }
+  if (Object.keys(values).length === 0) return before;
+  const [updated] = await executor
+    .update(specification)
+    .set(values)
+    .where(eq(specification.id, specificationId))
+    .returning();
+  if (!updated) throw new AppError("not_found", "Specification not found");
+  return toSpecificationDto(updated);
+}
+
+export async function archiveSpecification(
+  executor: DatabaseExecutor,
+  specificationId: string,
+): Promise<SpecificationDto> {
+  const before = await getSpecification(executor, specificationId);
+  if (!before) throw new AppError("not_found", "Specification not found");
+  if (before.archivedAt) return before;
+  const [updated] = await executor
+    .update(specification)
+    .set({ archivedAt: new Date() })
+    .where(eq(specification.id, specificationId))
+    .returning();
+  if (!updated) throw new AppError("not_found", "Specification not found");
+  return toSpecificationDto(updated);
+}
+
+export async function linkSpecFields(
+  executor: DatabaseExecutor,
+  input: {
+    projectId: string;
+    fieldIds: string[];
+    label: string;
+    createdBy: string;
+  },
+): Promise<SpecEquivalenceDto> {
+  const unique = [...new Set(input.fieldIds)];
+  if (unique.length < 2) throw new AppError("validation", "Choose at least two fields");
+  const fields = await executor
+    .select()
+    .from(specField)
+    .where(and(eq(specField.projectId, input.projectId), inArray(specField.id, unique)));
+  if (fields.length !== unique.length) throw new AppError("not_found", "Field not found");
+  const id = randomUUID();
+  await executor.insert(specEquivalence).values({
+    id,
+    projectId: input.projectId,
+    label: validateLabel(input.label),
+    createdBy: input.createdBy,
+  });
+  await executor.update(specField).set({ equivalenceId: id }).where(inArray(specField.id, unique));
+  return (await getSpecEquivalence(executor, id)) as SpecEquivalenceDto;
+}
+
+export async function unlinkSpecField(
+  executor: DatabaseExecutor,
+  fieldId: string,
+): Promise<SpecFieldDto> {
+  const field = await getSpecField(executor, fieldId);
+  if (!field) throw new AppError("not_found", "Field not found");
+  if (!field.equivalenceId) return field;
+  const [updated] = await executor
+    .update(specField)
+    .set({ equivalenceId: null })
+    .where(eq(specField.id, fieldId))
+    .returning();
+  if (!updated) throw new AppError("not_found", "Field not found");
+  return toSpecFieldDto(updated);
+}
+
+export async function renameSpecEquivalence(
+  executor: DatabaseExecutor,
+  equivalenceId: string,
+  label: string,
+): Promise<SpecEquivalenceDto> {
+  const [updated] = await executor
+    .update(specEquivalence)
+    .set({ label: validateLabel(label) })
+    .where(eq(specEquivalence.id, equivalenceId))
+    .returning();
+  if (!updated) throw new AppError("not_found", "Equivalence not found");
+  return toSpecEquivalenceDto(updated);
 }

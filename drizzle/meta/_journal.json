@@ -64,6 +64,13 @@
       "when": 1798125435388,
       "tag": "0008_research",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798125435389,
+      "tag": "0009_specifications",
+      "breakpoints": true
     }
   ]
 }

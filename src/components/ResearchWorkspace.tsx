@@ -4,9 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Archive } from "lucide-react";
-import type { ResearchProduct, ResearchRequirement } from "./research-types";
+import type {
+  ResearchProduct,
+  ResearchRequirement,
+  ResearchSource,
+  ResearchSpecEquivalence,
+  ResearchSpecField,
+  ResearchSpecification,
+} from "./research-types";
 import { apiRequest } from "./api";
 import { InlineText } from "./InlineText";
+import { SpecificationWorkspace } from "./SpecificationWorkspace";
 import {
   MOSCOW_LABELS,
   MOSCOW_ORDER,
@@ -347,29 +355,69 @@ export function ResearchWorkspace({
   projectId,
   requirements,
   products,
+  specifications,
+  specFields,
+  specEquivalences,
+  sources,
   canWrite,
   canQualify,
+  canContribute,
 }: {
   projectId: string;
   requirements: ResearchRequirement[];
   products: ResearchProduct[];
+  specifications: ResearchSpecification[];
+  specFields: ResearchSpecField[];
+  specEquivalences: ResearchSpecEquivalence[];
+  sources: ResearchSource[];
   canWrite: boolean;
   canQualify: boolean;
+  canContribute: boolean;
 }) {
-  if (requirements.length === 0) {
-    return (
-      <div className={ui.stack}>
-        {canWrite ? <AddRequirementForm projectId={projectId} /> : null}
-        <p className={ui.muted}>No requirements.</p>
-      </div>
-    );
-  }
+  const [view, setView] = useState<"requirements" | "specifications">("requirements");
 
   return (
     <div className={ui.stack}>
-      {canWrite ? <AddRequirementForm projectId={projectId} /> : null}
-      {products.length === 0 ? <p className={ui.muted}>No products.</p> : null}
-      <div className={styles.matrixWrap}>
+      <div className={styles.tabs} role="tablist" aria-label="Research views">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "requirements"}
+          className={view === "requirements" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => setView("requirements")}
+        >
+          Requirements
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "specifications"}
+          className={view === "specifications" ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => setView("specifications")}
+        >
+          Specifications
+        </button>
+      </div>
+      {view === "specifications" ? (
+        <SpecificationWorkspace
+          projectId={projectId}
+          products={products}
+          specifications={specifications}
+          specFields={specFields}
+          specEquivalences={specEquivalences}
+          sources={sources}
+          canContribute={canContribute}
+        />
+      ) : requirements.length === 0 ? (
+        <div className={ui.stack}>
+          {canWrite ? <AddRequirementForm projectId={projectId} /> : null}
+          <p className={ui.muted}>No requirements.</p>
+        </div>
+      ) : (
+        <div className={ui.stack}>
+          {canWrite ? <AddRequirementForm projectId={projectId} /> : null}
+          {products.length === 0 ? <p className={ui.muted}>No products.</p> : null}
+          <div className={styles.matrixWrap}>
         <table className={styles.matrix}>
           <thead>
             <tr>
@@ -414,6 +462,8 @@ export function ResearchWorkspace({
           })}
         </table>
       </div>
+        </div>
+      )}
     </div>
   );
 }

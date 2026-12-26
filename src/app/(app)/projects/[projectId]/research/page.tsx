@@ -46,8 +46,13 @@ export default async function ResearchPage({
         projectId={projectId}
         requirements={detail.requirements}
         products={detail.products}
+        specifications={detail.specifications}
+        specFields={detail.specFields}
+        specEquivalences={detail.specEquivalences}
+        sources={detail.sources}
         canWrite={detail.permissions["requirement.write"]}
         canQualify={detail.permissions["qualification.write"]}
+        canContribute={detail.permissions["research.contribute"]}
       />
     </div>
   );

@@ -36,3 +36,50 @@ export interface ResearchProduct {
   name: string;
   status: ProductStatus;
 }
+
+export interface ResearchSource {
+  id: string;
+  projectId: string;
+  productId: string | null;
+  url: string;
+  title: string | null;
+  publisher: string | null;
+  retrievedAt: Date | null;
+  note: string | null;
+  createdBy: string;
+  createdAt: Date;
+}
+
+export interface ResearchSpecField {
+  id: string;
+  projectId: string;
+  label: string;
+  equivalenceId: string | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ResearchSpecEquivalence {
+  id: string;
+  projectId: string;
+  label: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ResearchSpecification {
+  id: string;
+  projectId: string;
+  productId: string;
+  fieldId: string;
+  value: string;
+  unit: string | null;
+  note: string | null;
+  sourceId: string | null;
+  archivedAt: Date | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}

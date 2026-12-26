@@ -102,6 +102,47 @@ export const qualificationSetSchema = z.object({
   reason: optionalText,
 });
 
+const specSourceSchema = z
+  .object({
+    url: z.string().min(1),
+    title: optionalText,
+    publisher: optionalText,
+    retrievedAt: optionalText,
+    note: optionalText,
+  })
+  .nullable()
+  .optional();
+
+export const specificationCreateSchema = z.object({
+  productId: z.string().min(1),
+  label: z.string().min(1),
+  value: z.string().min(1),
+  unit: optionalText,
+  note: optionalText,
+  source: specSourceSchema,
+  reason: optionalText,
+});
+
+export const specificationUpdateSchema = z.object({
+  label: z.string().min(1).optional(),
+  value: z.string().min(1).optional(),
+  unit: optionalText,
+  note: optionalText,
+  source: specSourceSchema,
+  reason: optionalText,
+});
+
+export const specFieldLinkSchema = z.object({
+  fieldIds: z.array(z.string().min(1)).min(2),
+  label: z.string().min(1),
+  reason: optionalText,
+});
+
+export const specEquivalenceRenameSchema = z.object({
+  label: z.string().min(1),
+  reason: optionalText,
+});
+
 export const productUpdateSchema = z.object({
   name: z.string().optional(),
   brand: optionalText,

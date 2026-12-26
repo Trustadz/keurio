@@ -21,8 +21,10 @@ This is a development sequence for an AI coding agent. Do not implement all area
 
 Progress: project-level free-text MoSCoW and the manual qualification matrix
 (status, notes, Must conflict/unresolved/stale flags, ordering, archive, audit)
-are implemented. Remaining M2 work: product specs/sources, comparison and
-equivalence, reviews, proposals/attention, agent credentials/API and MCP.
+are implemented. Sourced product specification claims, field labels,
+field-equivalence linking/unlinking and specification comparison with product
+selection and conflict flags are implemented. Remaining M2 work: reviews,
+proposals/attention, agent credentials/API and MCP.
 
 - Project-level free-text MoSCoW, manual qualification matrix with conflicts/uncertainty and notes; product specs with sources and side-by-side comparison, manual linking of equivalents, reviews.
 - Authenticated API and independent agents with revocable scoped tokens; reusable use cases, sourced manual/imported research, qualification suggestions and candidate proposal feed. Admin can configure a role's fixed permission collection.

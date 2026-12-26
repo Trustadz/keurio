@@ -411,3 +411,79 @@ test("requirements and qualification conflicts work", async ({ browser }) => {
 
   await admin.context.close();
 });
+
+test("specifications with sources compare and link equivalent fields", async ({ browser }) => {
+  const admin = await adminPage(browser);
+  const { page } = admin;
+
+  const projectTitle = unique("Spec project");
+  await captureProject(page, projectTitle);
+  await page.getByRole("link", { name: projectTitle }).first().click();
+  await page.waitForURL("**/projects/*");
+
+  const firstProduct = unique("Spec product A");
+  const secondProduct = unique("Spec product B");
+  for (const name of [firstProduct, secondProduct]) {
+    await page.getByRole("button", { name: "Add product" }).click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByRole("button", { name: "Add product" }).click();
+    await expect(page.getByRole("link", { name })).toBeVisible();
+  }
+
+  await page.getByRole("link", { name: "Research", exact: true }).click();
+  await page.waitForURL("**/research");
+  await page.getByRole("tab", { name: "Specifications" }).click();
+
+  async function addSpec(product: string, label: string, value: string, source?: string) {
+    const form = page.locator("form").filter({ has: page.locator("#spec-label") });
+    if (!(await form.isVisible())) {
+      await page.locator("summary", { hasText: /^Add specification$/ }).click();
+    }
+    await page.locator("#spec-product").selectOption({ label: product });
+    await page.locator("#spec-label").fill(label);
+    await page.locator("#spec-value").fill(value);
+    await page.locator("#spec-unit").fill("inch");
+    if (source) {
+      await page.locator("#spec-source-url").fill("https://example.com/spec");
+      await page.locator("#spec-source-title").fill(source);
+    }
+    await form.locator('button[type="submit"]').click();
+    await expect(page.getByText(value, { exact: true }).first()).toBeVisible();
+  }
+
+  await addSpec(firstProduct, "Screen size", "65", "Spec sheet");
+  await addSpec(secondProduct, "Display size", "75");
+  await page.waitForTimeout(500);
+
+  await page.getByRole("button", { name: `Edit specification value for ${firstProduct}` }).click();
+  await page
+    .getByRole("textbox", { name: `specification value for ${firstProduct}` })
+    .fill("66");
+  await page
+    .getByRole("textbox", { name: `specification value for ${firstProduct}` })
+    .press("Enter");
+  await expect(
+    page.getByRole("button", { name: `Edit specification value for ${firstProduct}` }),
+  ).toHaveText("66");
+
+  await page.locator("summary", { hasText: /^Link fields$/ }).click();
+  await page.locator("#link-field-left").selectOption({ label: "Screen size" });
+  await page.locator("#link-field-right").selectOption({ label: "Display size" });
+  await page.locator("#link-field-label").fill("Screen size");
+  await page
+    .locator("form")
+    .filter({ has: page.locator("#link-field-left") })
+    .locator('button[type="submit"]')
+    .click();
+  await expect(page.locator("table").getByText("Display size", { exact: true }).first()).toBeVisible();
+
+  await addSpec(firstProduct, "Screen size", "70");
+  await expect(page.getByText("Conflict", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Spec sheet" })).toBeVisible();
+
+  await page.getByLabel("Differences only").check();
+  await expect(page.locator("table").getByText("Screen size", { exact: true }).first()).toBeVisible();
+
+  await admin.context.close();
+});

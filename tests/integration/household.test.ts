@@ -48,11 +48,16 @@ import { findValidEnrollmentToken } from "@/modules/identity/public";
 import { getProjectImage, getProductImage, uploadImage } from "@/application/media";
 import {
   addRequirement,
+  addSpecification,
   archiveRequirement,
+  archiveSpecification,
   changeRequirement,
+  changeSpecification,
   getResearchDetail,
+  linkSpecFields,
   moveRequirement,
   setQualification,
+  unlinkSpecField,
 } from "@/application/research";
 import { runMigrations } from "@/entrypoints/cli/migrate";
 
@@ -501,5 +506,110 @@ describe("requirements and qualification", () => {
     expect((await getActivityFeed(owner.actor)).some((item) => item.event?.eventType === "qualification.updated")).toBe(
       true,
     );
+  });
+});
+
+describe("specifications and field equivalence", () => {
+  it("stores sourced claims, keeps conflicting claims and links equivalent fields", async () => {
+    const owner = await human();
+    const viewer = await human();
+    const stranger = await human();
+    const { project, product } = await projectWithProduct(owner.actor);
+    const second = await addProduct(owner.actor, { projectId: project.id, name: "Second TV" });
+    await grantProjectAccess(owner.actor, project.id, viewer.user.id, "viewer");
+
+    const first = await addSpecification(owner.actor, project.id, {
+      productId: product.id,
+      label: "Screen size",
+      value: "65",
+      unit: "inch",
+      source: {
+        url: "https://example.com/tv",
+        title: "Example TV",
+        publisher: "Example",
+        retrievedAt: "2026-12-26",
+      },
+    });
+    expect(first.sourceId).not.toBeNull();
+
+    await expect(
+      addSpecification(viewer.actor, project.id, {
+        productId: product.id,
+        label: "No write",
+        value: "1",
+      }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      addSpecification(stranger.actor, project.id, {
+        productId: product.id,
+        label: "No access",
+        value: "1",
+      }),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    const secondSpec = await addSpecification(owner.actor, project.id, {
+      productId: second.id,
+      label: "Display size",
+      value: "75",
+      unit: "inch",
+    });
+
+    let detail = await getResearchDetail(owner.actor, project.id);
+    const screenField = detail.specFields.find((field) => field.label === "Screen size");
+    const displayField = detail.specFields.find((field) => field.label === "Display size");
+    expect(screenField).toBeTruthy();
+    expect(displayField).toBeTruthy();
+    expect(detail.specifications).toHaveLength(2);
+    expect(detail.sources[0]?.url).toBe("https://example.com/tv");
+    expect(detail.sources[0]?.publisher).toBe("Example");
+
+    const equivalence = await linkSpecFields(owner.actor, project.id, {
+      fieldIds: [screenField!.id, displayField!.id],
+      label: "Screen size",
+    });
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.specEquivalences.some((item) => item.id === equivalence.id)).toBe(true);
+    expect(
+      detail.specFields
+        .filter((field) => [screenField!.id, displayField!.id].includes(field.id))
+        .every((field) => field.equivalenceId === equivalence.id),
+    ).toBe(true);
+
+    await addSpecification(owner.actor, project.id, {
+      productId: product.id,
+      label: "Screen size",
+      value: "66",
+      unit: "inch",
+      note: "Measured differently",
+    });
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(
+      detail.specifications.filter(
+        (spec) => spec.productId === product.id && spec.fieldId === screenField!.id,
+      ),
+    ).toHaveLength(2);
+
+    const updated = await changeSpecification(owner.actor, first.id, {
+      value: "66",
+      source: { url: "https://example.com/tv-2", title: "Updated source" },
+    });
+    expect(updated.value).toBe("66");
+    expect(updated.sourceId).not.toBeNull();
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.sources.some((source) => source.url === "https://example.com/tv-2")).toBe(true);
+
+    await unlinkSpecField(owner.actor, screenField!.id);
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.specFields.find((field) => field.id === screenField!.id)?.equivalenceId).toBe(
+      null,
+    );
+
+    await archiveSpecification(owner.actor, secondSpec.id);
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.specifications.some((spec) => spec.id === secondSpec.id)).toBe(false);
+
+    const activity = await getActivityFeed(owner.actor);
+    expect(activity.some((item) => item.event?.eventType === "specification.created")).toBe(true);
+    expect(activity.some((item) => item.event?.eventType === "spec_field.linked")).toBe(true);
   });
 });

@@ -13,11 +13,11 @@ dependency on, Kapo.
 ## Status
 
 M0 and M1 of the [roadmap](docs/roadmap.md) are implemented. M2 is in progress:
-project requirements with MoSCoW and the manual qualification matrix are
-implemented. Product specifications/sources, comparison/equivalence, reviews,
-research proposals/attention, agent identities/tokens, authenticated API and MCP
-remain. M3 (offers and price monitoring) and M4 (release hardening) are not
-implemented.
+project requirements with MoSCoW, the manual qualification matrix, sourced
+product specifications, manual field-equivalence linking and specification
+comparison are implemented. Reviews, research proposals/attention, agent
+identities/tokens, authenticated API and MCP remain. M3 (offers and price
+monitoring) and M4 (release hardening) are not implemented.
 
 Implemented in this repository:
 
@@ -44,6 +44,10 @@ Implemented in this repository:
   known Must conflicts, unresolved Must assessments and stale assessments after
   requirement changes. Qualifications never select, reject or complete a
   product/project automatically.
+- Product specification claims with free-text field labels, optional units,
+  source links/titles/publishers/dates, source-backed comparison, multiple
+  claims per product/field (conflicts shown), and manual linking/unlinking of
+  equivalent field labels while preserving original labels.
 - Archive/restore, search within accessible projects, account settings, admin
   account management and passkey management.
 - Inline click-to-edit for project titles, product names and the account display
@@ -58,8 +62,7 @@ Implemented in this repository:
 
 Not implemented (planned later):
 
-- Product specifications/sources, specification comparison, field equivalence,
-  reviews and research proposals/attention (remaining M2).
+- Reviews and research proposals/attention (remaining M2).
 - Agent identities, revocable scoped tokens, the authenticated research API and
   MCP tools (remaining M2).
 - Retailer offers, extraction rules, monitoring, verification and price charts
