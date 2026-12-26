@@ -30,8 +30,9 @@ project sharing with agents and a read/write research API (context, products,
 specs, reviews, proposals) are implemented. Candidate/qualification/finding
 proposals require human accept or dismiss, link to their resulting entity, and
 feed the Attention tab together with derived Must/specification/staleness
-issues. Remaining M2 work: configurable project-role permission collections and
-MCP.
+issues. Authenticated MCP tools delegate to the same application use cases and
+support a verified read/write context-and-fact workflow. Remaining M2 work:
+configurable project-role permission collections.
 
 - Project-level free-text MoSCoW, manual qualification matrix with conflicts/uncertainty and notes; product specs with sources and side-by-side comparison, manual linking of equivalents, reviews.
 - Authenticated API and independent agents with revocable scoped tokens; reusable use cases, sourced manual/imported research, qualification suggestions and candidate proposal feed. Admin can configure a role's fixed permission collection.

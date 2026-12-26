@@ -17,7 +17,7 @@ Use this stack unless a concrete incompatibility is found during setup. Resolve 
 | Validation | Zod at HTTP/MCP, job and external provider boundaries |
 | Durable background jobs | pg-boss (PostgreSQL-backed queue) with explicit job types, retry/backoff and deduplication |
 | Web extraction | native HTTP fetch + Cheerio for simple HTML/structured sources, Playwright Chromium for rendered pages, CSS/XPath configuration |
-| Integrations | REST JSON API (versioned /api/v1) and official TypeScript MCP SDK over authenticated HTTP; provider-neutral outbound AI/agent adapter |
+| Integrations | REST JSON API (versioned /api/v1), bearer agent API, and official MCP v2 TypeScript SDK (`@modelcontextprotocol/server`) over authenticated Streamable HTTP; provider-neutral outbound AI/agent adapter |
 | Tests | Vitest unit + real PostgreSQL integration tests, Playwright E2E, ESLint + dependency boundary check (dependency-cruiser or equivalent) |
 | Deployment | Docker Compose; app and worker from one versioned codebase/image, PostgreSQL, isolated browser/extractor execution; TLS reverse proxy managed by operator |
 
@@ -109,7 +109,7 @@ Untrusted URL and content are security boundaries. Only accept http/https retail
 
 Default thresholds/schedule are in product.MD. Make them settings, not hidden hardcoded heuristic. Offers module owns validation, not the agent. If agent isn't configured or cannot validate, show pending/manual review; no silent corrupt history. Include initial real-site spike, with evidence of successes and failures.
 
-API and MCP share identical permission-aware application use cases. Keep MCP tools focused on domain actions, not raw database access. Standard typed response envelope/errors, versioned external contracts and JSON schemas; support optional reason and run/initiator correlation; initiator identity is verified by server, not trusted as arbitrary text. No custom agent framework. External research scheduling can be handled by Hermes/Open WebUI/another orchestrator.
+API and MCP share identical permission-aware application use cases. Keep MCP tools focused on domain actions, not raw database access. The MCP endpoint is `/api/mcp`, authenticated with the same hashed bearer agent tokens as `/api/agent/v1`, served by the official MCP v2 SDK's Web-standard Streamable HTTP handler, and stateless per request. Standard typed response envelope/errors, versioned external contracts and JSON schemas; support optional reason and run/initiator correlation; initiator identity is verified by server, not trusted as arbitrary text. No custom agent framework. External research scheduling can be handled by Hermes/Open WebUI/another orchestrator.
 
 ## 6. Deployment and verification
 

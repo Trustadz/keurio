@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { execFileSync } from "node:child_process";
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 const ADMIN_EMAIL = "admin@example.com";
 const APP_URL = "http://localhost:3100";
@@ -626,6 +627,62 @@ test("agent tokens read context, contribute, propose and can be revoked", async 
 
   const adminResponse = await request.get(`${APP_URL}/api/v1/settings/agents`);
   expect(adminResponse.status()).toBe(401);
+
+  const mcpTransport = new StreamableHTTPClientTransport(new URL(`${APP_URL}/api/mcp`), {
+    requestInit: { headers },
+  });
+  const mcp = new Client({ name: "keari-e2e", version: "0.1.0" });
+  await mcp.connect(mcpTransport);
+  const toolList = await mcp.listTools();
+  expect(toolList.tools.map((tool) => tool.name)).toEqual(
+    expect.arrayContaining([
+      "get_project_context",
+      "add_research_fact",
+      "submit_research_proposal",
+    ]),
+  );
+  const mcpContext = await mcp.callTool({
+    name: "get_project_context",
+    arguments: { projectId },
+  });
+  expect(mcpContext.isError).not.toBe(true);
+  const mcpContextText = mcpContext.content.find((item) => item.type === "text");
+  if (!mcpContextText || mcpContextText.type !== "text") {
+    throw new Error("MCP context returned no text");
+  }
+  expect(JSON.parse(mcpContextText.text).project.project.title).toBe(projectTitle);
+  const mcpFact = await mcp.callTool({
+    name: "add_research_fact",
+    arguments: {
+      projectId,
+      productId,
+      label: "MCP panel",
+      value: "QLED",
+      source: { url: "https://example.com/mcp-source", title: "MCP source" },
+    },
+  });
+  expect(mcpFact.isError).not.toBe(true);
+  const mcpAfter = await mcp.callTool({
+    name: "get_project_context",
+    arguments: { projectId },
+  });
+  const mcpAfterText = mcpAfter.content.find((item) => item.type === "text");
+  if (!mcpAfterText || mcpAfterText.type !== "text") {
+    throw new Error("MCP context returned no text");
+  }
+  expect(
+    JSON.parse(mcpAfterText.text).research.specFields.some(
+      (field: { label: string }) => field.label === "MCP panel",
+    ),
+  ).toBe(true);
+  await mcp.close();
+  await mcpTransport.close();
+
+  const unauthorizedMcp = await request.post(`${APP_URL}/api/mcp`, {
+    headers: { "content-type": "application/json", accept: "application/json" },
+    data: "{}",
+  });
+  expect(unauthorizedMcp.status()).toBe(401);
 
   const proposalResponse = await request.post(
     `${APP_URL}/api/agent/v1/projects/${projectId}/proposals`,

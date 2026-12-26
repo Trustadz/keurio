@@ -16,9 +16,9 @@ M0 and M1 of the [roadmap](docs/roadmap.md) are implemented. M2 is in progress:
 project requirements with MoSCoW, the manual qualification matrix, sourced
 product specifications, manual field-equivalence linking, specification
 comparison, sourced reviews, agent identities/tokens with a bearer research API,
-and reviewed research proposals with an attention inbox are implemented.
-Configurable project-role permission collections and MCP remain. M3 (offers and
-price monitoring) and M4 (release hardening) are not implemented.
+reviewed research proposals with an attention inbox, and authenticated MCP tools
+are implemented. Configurable project-role permission collections remain. M3
+(offers and price monitoring) and M4 (release hardening) are not implemented.
 
 Implemented in this repository:
 
@@ -79,7 +79,7 @@ Implemented in this repository:
 
 Not implemented (planned later):
 
-- Configurable project-role permission collections and MCP tools (remaining M2).
+- Configurable project-role permission collections (remaining M2).
 - Retailer offers, extraction rules, monitoring, verification and price charts
   (M3). The [M0 extraction spike](spikes/extraction/README.md) is a disposable
   feasibility test, not monitoring.
@@ -255,7 +255,31 @@ SHA-256 hashes, can be revoked, and have no implicit access to projects. The
 token scope and project role must both permit the operation. The API intentionally
 does not expose requirement, qualification, selection, workflow, priority or
 admin mutations. Proposal submission is available; human reviewers accept or
-dismiss proposals in the Attention tab. MCP tools are still upcoming.
+dismiss proposals in the Attention tab. The same bearer token can connect to
+the MCP endpoint described below.
+
+## MCP
+
+The official MCP v2 server SDK serves authenticated Streamable HTTP at:
+
+```text
+http://<host>/api/mcp
+```
+
+Connect with `Authorization: Bearer <agent token>`. The MCP tools use the same
+project grants and token scopes as the HTTP agent API and call the same
+application use cases:
+
+- `list_projects`
+- `get_project_context`
+- `add_product`
+- `add_research_fact`
+- `add_research_review`
+- `submit_research_proposal`
+
+There is no MCP tool for accepting/dismissing proposals, editing requirements
+or qualifications, selecting products, changing workflow/priority or managing
+agents. The endpoint is stateless and requires no human session.
 
 ## Local development
 
