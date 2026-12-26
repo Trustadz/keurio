@@ -55,7 +55,7 @@ export const PROJECT_ROLE_DESCRIPTIONS: Record<ProjectRole, string> = {
   viewer: "Read-only access to the project.",
 };
 
-const ROLE_PERMISSIONS: Record<ProjectRole, readonly Permission[]> = {
+export const DEFAULT_ROLE_PERMISSIONS: Record<ProjectRole, readonly Permission[]> = {
   owner: PERMISSIONS,
   contributor: [
     "project.read",
@@ -112,11 +112,11 @@ const ROLE_PERMISSIONS: Record<ProjectRole, readonly Permission[]> = {
 };
 
 export function permissionsForRole(role: ProjectRole): readonly Permission[] {
-  return ROLE_PERMISSIONS[role];
+  return DEFAULT_ROLE_PERMISSIONS[role];
 }
 
 export function hasPermission(role: ProjectRole, permission: Permission): boolean {
-  return ROLE_PERMISSIONS[role].includes(permission);
+  return DEFAULT_ROLE_PERMISSIONS[role].includes(permission);
 }
 
 export function isProjectRole(value: string): value is ProjectRole {

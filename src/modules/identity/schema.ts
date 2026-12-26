@@ -1,5 +1,5 @@
 import { index, jsonb, timestamp, text, uniqueIndex } from "drizzle-orm/pg-core";
-import type { Permission } from "./roles";
+import { PROJECT_ROLES, type Permission } from "./roles";
 import {
   account,
   identitySchema,
@@ -91,3 +91,10 @@ export const agentToken = identitySchema.table(
     index("agent_token_created_by_idx").on(table.createdBy),
   ],
 );
+
+export const projectRole = identitySchema.table("project_role", {
+  role: text("role", { enum: PROJECT_ROLES }).primaryKey(),
+  permissions: jsonb("permissions").$type<Permission[]>().notNull(),
+  updatedBy: text("updated_by").references(() => principal.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

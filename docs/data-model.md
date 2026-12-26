@@ -23,6 +23,7 @@ Relationships use IDs and public DTOs across module boundaries. Logical ownershi
 
 ## Identity
 
+- **ProjectRole:** six fixed role IDs with a stored permission collection and last-updater. Seeded from the defaults in migration `0013`; app admins edit the collection, owner is immutable. Grants reference the role ID, so role changes apply to existing grants. Custom additional roles are deferred.
 - **AgentToken:** agent principal, token name, SHA-256 hash, fixed permission scopes, creator, created/revoked/last-used timestamps. Token secrets are never stored. Effective permission is the project role intersected with token scopes. Agent identities are principals of kind `agent`; they are shared into projects like humans but cannot receive app-admin rights.
 
 - **Principal:** ID, kind (human, agent, system), display name, enabled/disabled, timestamps. Human login mapping managed by authentication library; agents use separately issued credentials. System actor not selectable by ordinary user. No shared agent-human credential.

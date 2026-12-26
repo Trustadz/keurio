@@ -46,6 +46,7 @@ import {
 } from "@/application/wishlist";
 import { authenticateAgentToken, findValidEnrollmentToken } from "@/modules/identity/public";
 import { createAgent, listAgents, revokeAgentToken } from "@/application/agents";
+import { listRoles, updateRolePermissions } from "@/application/roles";
 import { actorFromAgent } from "@/application/actor";
 import { getProjectImage, getProductImage, uploadImage } from "@/application/media";
 import {
@@ -867,5 +868,55 @@ describe("research proposals and attention", () => {
     expect(activity.some((item) => item.event?.eventType === "proposal.created")).toBe(true);
     expect(activity.some((item) => item.event?.eventType === "proposal.accepted")).toBe(true);
     expect(activity.some((item) => item.event?.eventType === "proposal.dismissed")).toBe(true);
+  });
+});
+
+describe("project role configuration", () => {
+  it("lets only app admins change role permission collections and applies them immediately", async () => {
+    const admin = await human("admin");
+    const owner = await human();
+    const contributor = await human();
+    const { project, product } = await projectWithProduct(owner.actor);
+    await grantProjectAccess(owner.actor, project.id, contributor.user.id, "contributor");
+
+    await addSpecification(contributor.actor, project.id, {
+      productId: product.id,
+      label: "Before role change",
+      value: "Yes",
+    });
+
+    const roles = await listRoles(admin.actor);
+    const contributorRole = roles.find((role) => role.role === "contributor");
+    expect(contributorRole?.permissions).toContain("research.contribute");
+    expect(roles.find((role) => role.role === "owner")?.permissions).toContain("project.access");
+
+    await updateRolePermissions(
+      admin.actor,
+      "contributor",
+      (contributorRole?.permissions ?? []).filter((permission) => permission !== "research.contribute"),
+    );
+
+    const detail = await getProjectDetail(contributor.actor, project.id);
+    expect(detail.permissions["research.contribute"]).toBe(false);
+    await expect(
+      addSpecification(contributor.actor, project.id, {
+        productId: product.id,
+        label: "After role change",
+        value: "No",
+      }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    expect(detail.permissions["project.read"]).toBe(true);
+
+    await expect(
+      updateRolePermissions(owner.actor, "contributor", ["project.read"]),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      updateRolePermissions(admin.actor, "owner", ["project.read"]),
+    ).rejects.toMatchObject({ code: "invalid_state" });
+
+    const updated = await listRoles(admin.actor);
+    expect(updated.find((role) => role.role === "contributor")?.permissions).not.toContain(
+      "research.contribute",
+    );
   });
 });

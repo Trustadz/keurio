@@ -14,8 +14,10 @@ import {
   getProjectRole,
   getPrincipal,
   grantProjectRole,
+  getProjectRolePermissions,
   listEnabledAgents,
   listEnabledUsers,
+  listProjectRoleDefinitions,
   listGrantsForPrincipal,
   listProjectGrants,
   revokeProjectRole,
@@ -103,6 +105,7 @@ function budgetEqual(left: Money | null, right: Money | null): boolean {
 function summarizeProject(
   project: ProjectDto,
   role: ProjectRole,
+  rolePermissions: readonly Permission[],
   products: ProductDto[],
   wishlist: WishlistIntentDto | null,
   scopes?: readonly Permission[],
@@ -113,7 +116,7 @@ function summarizeProject(
       // Never expose raw global rank; ordering is carried by the array itself.
     },
     role,
-    permissions: permissionsFor(role, scopes),
+    permissions: permissionsFor(rolePermissions, scopes),
     products,
     wishlist,
   };
@@ -150,10 +153,14 @@ export async function listProjects(
   });
 
   const ids = projectRows.map((row) => row.id);
-  const [products, intents] = await Promise.all([
+  const [products, intents, roleDefinitions] = await Promise.all([
     listProductsForProjects(db, ids),
     listWishlistIntentRows(ids),
+    listProjectRoleDefinitions(db),
   ]);
+  const permissionsByRole = new Map(
+    roleDefinitions.map((definition) => [definition.role, definition.permissions]),
+  );
   const productsByProject = new Map<string, ProductDto[]>();
   for (const product of products) {
     const list = productsByProject.get(product.projectId) ?? [];
@@ -166,6 +173,7 @@ export async function listProjects(
     summarizeProject(
       row,
       roleByProject.get(row.id) as ProjectRole,
+      permissionsByRole.get(roleByProject.get(row.id) as ProjectRole) ?? [],
       productsByProject.get(row.id) ?? [],
       intentByProject.get(row.id) ?? null,
       actor.scopes,
@@ -189,7 +197,10 @@ export async function getProjectDetail(
   const wishlist = await getWishlistIntent(db, projectId);
   const purchases = await listPurchaseRecordsForProject(db, projectId);
   const activity = await listActivityForProjects(db, [projectId], 200);
-  const permissions = permissionsFor(role, actor.scopes);
+  const permissions = permissionsFor(
+    await getProjectRolePermissions(db, role),
+    actor.scopes,
+  );
 
   let grants: ProjectGrantDto[] | null = null;
   let shareableUsers: ProjectDetail["shareableUsers"] = null;

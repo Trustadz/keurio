@@ -12,13 +12,13 @@ dependency on, Kapo.
 
 ## Status
 
-M0 and M1 of the [roadmap](docs/roadmap.md) are implemented. M2 is in progress:
-project requirements with MoSCoW, the manual qualification matrix, sourced
-product specifications, manual field-equivalence linking, specification
-comparison, sourced reviews, agent identities/tokens with a bearer research API,
-reviewed research proposals with an attention inbox, and authenticated MCP tools
-are implemented. Configurable project-role permission collections remain. M3
-(offers and price monitoring) and M4 (release hardening) are not implemented.
+M0, M1 and M2 of the [roadmap](docs/roadmap.md) are implemented: project
+requirements with MoSCoW, the manual qualification matrix, sourced product
+specifications, manual field-equivalence linking, specification comparison,
+sourced reviews, agent identities/tokens with a bearer research API, reviewed
+research proposals with an attention inbox, authenticated MCP tools and
+admin-configurable project-role permission collections. M3 (offers and price
+monitoring) and M4 (release hardening) are not implemented.
 
 Implemented in this repository:
 
@@ -65,6 +65,10 @@ Implemented in this repository:
   audit. The Attention tab combines pending proposals with derived Must
   conflicts, unresolved Must assessments, stale assessments, stale proposals
   and conflicting specification claims.
+- Admin-configurable permission collections for the Contributor, Researcher,
+  Price Monitor, Purchase Manager and Viewer project roles; the Owner role keeps
+  full control. Changes apply immediately to all existing grants, are audited,
+  and combine with agent token scopes. App admins still have no project access.
 - Archive/restore, search within accessible projects, account settings, admin
   account management and passkey management.
 - Inline click-to-edit for project titles, product names and the account display
@@ -79,7 +83,6 @@ Implemented in this repository:
 
 Not implemented (planned later):
 
-- Configurable project-role permission collections (remaining M2).
 - Retailer offers, extraction rules, monitoring, verification and price charts
   (M3). The [M0 extraction spike](spikes/extraction/README.md) is a disposable
   feasibility test, not monitoring.

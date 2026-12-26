@@ -718,3 +718,39 @@ test("agent tokens read context, contribute, propose and can be revoked", async 
   expect(revokedResponse.status()).toBe(401);
   await admin.context.close();
 });
+
+test("admins configure role permission collections", async ({ browser }) => {
+  const admin = await adminPage(browser);
+  const { page } = admin;
+
+  await page.goto(`${APP_URL}/settings/roles`);
+  await expect(page.getByRole("heading", { name: "Roles" })).toBeVisible();
+
+  const contributorSection = page.locator("section", {
+    has: page.getByRole("heading", { name: "Contributor" }),
+  });
+  const researchPermission = contributorSection.getByRole("checkbox", {
+    name: "Add research/facts/reviews",
+  });
+  await expect(researchPermission).toBeChecked();
+  await researchPermission.uncheck();
+  await contributorSection.getByRole("button", { name: "Save" }).click();
+  await expect(contributorSection.getByRole("button", { name: "Save" })).toBeEnabled();
+
+  await page.reload();
+  const reloadedContributor = page.locator("section", {
+    has: page.getByRole("heading", { name: "Contributor" }),
+  });
+  await expect(
+    reloadedContributor.getByRole("checkbox", { name: "Add research/facts/reviews" }),
+  ).not.toBeChecked();
+
+  const ownerSection = page.locator("section", {
+    has: page.getByRole("heading", { name: "Owner" }),
+  });
+  await expect(
+    ownerSection.getByRole("checkbox", { name: "Add research/facts/reviews" }),
+  ).toBeDisabled();
+
+  await admin.context.close();
+});

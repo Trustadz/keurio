@@ -175,6 +175,10 @@ export const reviewUpdateSchema = z.object({
   reason: optionalText,
 });
 
+export const roleUpdateSchema = z.object({
+  permissions: z.array(z.string().min(1)),
+});
+
 export const proposalCreateSchema = z.object({
   kind: z.enum(PROPOSAL_KINDS),
   productId: optionalText,

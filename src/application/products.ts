@@ -28,7 +28,11 @@ import {
   requireProjectPermission,
   type ApplicationActor,
 } from "./actor";
-import type { Permission, ProjectRole } from "@/modules/identity/public";
+import {
+  getProjectRolePermissions,
+  type Permission,
+  type ProjectRole,
+} from "@/modules/identity/public";
 
 export interface ProductDetail {
   product: ProductDto;
@@ -229,7 +233,7 @@ export async function getProductDetail(
     product,
     project: { id: project.id, title: project.title },
     role,
-    permissions: permissionsFor(role, actor.scopes),
+    permissions: permissionsFor(await getProjectRolePermissions(db, role), actor.scopes),
     purchases,
     activity,
   };

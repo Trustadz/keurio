@@ -5,7 +5,7 @@ import {
   type ProjectRole,
   type UserDto,
   getProjectRole,
-  hasPermission,
+  getProjectRolePermissions,
   SYSTEM_ACTOR,
 } from "@/modules/identity/public";
 import type { ActorRef } from "@/shared/actor";
@@ -71,18 +71,19 @@ export async function requireProjectPermission(
 ): Promise<ProjectRole> {
   const role = await getProjectRole(executor, projectId, actor.id);
   if (!role) throw new AppError("not_found", "Project not found");
-  if (!hasPermission(role, permission) || (actor.scopes && !actor.scopes.includes(permission))) {
+  const rolePermissions = await getProjectRolePermissions(executor, role);
+  if (!rolePermissions.includes(permission) || (actor.scopes && !actor.scopes.includes(permission))) {
     throw new AppError("forbidden", "You do not have permission to do that in this project");
   }
   return role;
 }
 
 export function permissionsFor(
-  role: ProjectRole,
+  rolePermissions: readonly Permission[],
   scopes?: readonly Permission[],
 ): Record<Permission, boolean> {
   const allowed = (permission: Permission) =>
-    hasPermission(role, permission) && (!scopes || scopes.includes(permission));
+    rolePermissions.includes(permission) && (!scopes || scopes.includes(permission));
   return {
     "project.read": allowed("project.read"),
     "project.edit": allowed("project.edit"),

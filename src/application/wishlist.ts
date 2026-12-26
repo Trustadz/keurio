@@ -2,6 +2,7 @@ import { db } from "@/platform/db";
 import { recordAuditEvent } from "@/modules/activity/public";
 import {
   listGrantsForPrincipal,
+  listProjectRoleDefinitions,
   type Permission,
   type ProjectRole,
 } from "@/modules/identity/public";
@@ -50,10 +51,14 @@ export async function listWishlist(actor: ApplicationActor): Promise<WishlistEnt
   const projectIds = intents.map((intent) => intent.projectId);
   const projects = (await listProjects(db, projectIds)).filter((project) => !project.archivedAt);
   const visibleIds = projects.map((project) => project.id);
-  const [products, purchases] = await Promise.all([
+  const [products, purchases, roleDefinitions] = await Promise.all([
     listProductsForProjects(db, visibleIds),
     listPurchaseRecordsForProjects(db, visibleIds),
+    listProjectRoleDefinitions(db),
   ]);
+  const permissionsByRole = new Map(
+    roleDefinitions.map((definition) => [definition.role, definition.permissions]),
+  );
   const productsByProject = new Map<string, ProductDto[]>();
   for (const product of products) {
     const list = productsByProject.get(product.projectId) ?? [];
@@ -74,7 +79,7 @@ export async function listWishlist(actor: ApplicationActor): Promise<WishlistEnt
     return {
       project,
       role,
-      permissions: permissionsFor(role, actor.scopes),
+      permissions: permissionsFor(permissionsByRole.get(role) ?? [], actor.scopes),
       intent,
       products: productsByProject.get(project.id) ?? [],
       purchases: purchasesByProject.get(project.id) ?? [],

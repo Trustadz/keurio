@@ -37,6 +37,13 @@ export {
   type AgentTokenWithPrincipal,
 } from "./agents";
 export {
+  getProjectRolePermissions,
+  listProjectRoleDefinitions,
+  updateProjectRolePermissions,
+  type ProjectRoleDefinitionDto,
+} from "./project-roles";
+export {
+  DEFAULT_ROLE_PERMISSIONS,
   APP_ROLES,
   PERMISSIONS,
   PROJECT_ROLES,

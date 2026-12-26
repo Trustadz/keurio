@@ -92,6 +92,13 @@
       "when": 1798125435392,
       "tag": "0012_proposals",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798125435393,
+      "tag": "0013_project_roles",
+      "breakpoints": true
     }
   ]
 }

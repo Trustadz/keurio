@@ -4,6 +4,7 @@ import {
   getPrincipal,
   type Permission,
   type ProjectRole,
+  getProjectRolePermissions,
 } from "@/modules/identity/public";
 import {
   getProductInProject,
@@ -200,7 +201,7 @@ export async function getResearchDetail(
   return {
     project,
     role,
-    permissions: permissionsFor(role, actor.scopes),
+    permissions: permissionsFor(await getProjectRolePermissions(db, role), actor.scopes),
     requirements: requirementDetails,
     products,
     specifications,
