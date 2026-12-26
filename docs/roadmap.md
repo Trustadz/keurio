@@ -19,6 +19,11 @@ This is a development sequence for an AI coding agent. Do not implement all area
 
 ## M2 — Research and decision workspace
 
+Progress: project-level free-text MoSCoW and the manual qualification matrix
+(status, notes, Must conflict/unresolved/stale flags, ordering, archive, audit)
+are implemented. Remaining M2 work: product specs/sources, comparison and
+equivalence, reviews, proposals/attention, agent credentials/API and MCP.
+
 - Project-level free-text MoSCoW, manual qualification matrix with conflicts/uncertainty and notes; product specs with sources and side-by-side comparison, manual linking of equivalents, reviews.
 - Authenticated API and independent agents with revocable scoped tokens; reusable use cases, sourced manual/imported research, qualification suggestions and candidate proposal feed. Admin can configure a role's fixed permission collection.
 - MCP tools delegate to the same API/application logic; one small read + write research workflow verified end-to-end before expanding. Basic agent interactions: get project/context, add product/fact/review/offer, submit research finding/qualification proposal. Agent cannot make decisions.

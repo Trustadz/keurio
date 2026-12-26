@@ -12,6 +12,10 @@ export function InlineText({
   field,
   editable = true,
   className,
+  allowEmpty = false,
+  emptyLabel = "—",
+  method = "PATCH",
+  extraBody,
 }: {
   value: string;
   label: string;
@@ -19,6 +23,10 @@ export function InlineText({
   field: string;
   editable?: boolean;
   className?: string;
+  allowEmpty?: boolean;
+  emptyLabel?: string;
+  method?: "PATCH" | "PUT";
+  extraBody?: Record<string, unknown>;
 }) {
   const router = useRouter();
   const skipSave = useRef(false);
@@ -41,7 +49,7 @@ export function InlineText({
       return;
     }
     const trimmed = draft.trim();
-    if (!trimmed) {
+    if (!trimmed && !allowEmpty) {
       setError(`${label} is required`);
       return;
     }
@@ -52,7 +60,10 @@ export function InlineText({
     setBusy(true);
     setError(null);
     try {
-      await apiRequest(endpoint, { method: "PATCH", body: { [field]: trimmed } });
+      await apiRequest(endpoint, {
+        method,
+        body: { ...(extraBody ?? {}), [field]: allowEmpty && !trimmed ? null : trimmed },
+      });
       setEditing(false);
       router.refresh();
     } catch (cause) {
@@ -94,7 +105,7 @@ export function InlineText({
           onClick={begin}
           aria-label={`Edit ${label}`}
         >
-          {value}
+          {value || emptyLabel}
         </button>
       )}
       {error ? (

@@ -1,10 +1,14 @@
 import {
+  MOSCOW_LABELS,
   PRODUCT_STATUS_LABELS,
   PROJECT_ROLE_LABELS,
+  QUALIFICATION_STATUS_LABELS,
   WISHLIST_PREFERENCE_LABELS,
   WORKFLOW_LABELS,
+  type Moscow,
   type ProductStatus,
   type ProjectRole,
+  type QualificationStatus,
   type WishlistPreference,
   type WorkflowStage,
 } from "./labels";
@@ -33,6 +37,18 @@ function status(value: unknown): string | null {
 function role(value: unknown): string | null {
   return typeof value === "string" && value in PROJECT_ROLE_LABELS
     ? PROJECT_ROLE_LABELS[value as ProjectRole]
+    : null;
+}
+
+function moscow(value: unknown): string | null {
+  return typeof value === "string" && value in MOSCOW_LABELS
+    ? MOSCOW_LABELS[value as Moscow]
+    : null;
+}
+
+function qualificationStatus(value: unknown): string | null {
+  return typeof value === "string" && value in QUALIFICATION_STATUS_LABELS
+    ? QUALIFICATION_STATUS_LABELS[value as QualificationStatus]
     : null;
 }
 
@@ -111,6 +127,26 @@ export function describeEvent(event: ActivityEventView): { title: string; detail
         detail: [productName, status(previous.status), status(next.status)]
           .filter(Boolean)
           .join(" · "),
+      };
+    case "requirement.created":
+      return { title: "Added a requirement", detail: text(next.text) };
+    case "requirement.updated":
+      return { title: "Updated a requirement", detail: text(next.text) };
+    case "requirement.archived":
+      return { title: "Archived a requirement", detail: text(previous.text) };
+    case "requirement.reordered":
+      return { title: "Reordered requirements", detail: moscow(next.moscow) };
+    case "qualification.updated":
+      return {
+        title: `Qualified ${productName ?? "a product"}`,
+        detail: [text(next.requirementText), qualificationStatus(next.status)]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    case "qualification.cleared":
+      return {
+        title: `Cleared the qualification for ${productName ?? "a product"}`,
+        detail: text(next.requirementText),
       };
     case "purchase.recorded":
       return {

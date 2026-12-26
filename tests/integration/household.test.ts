@@ -46,6 +46,14 @@ import {
 } from "@/application/wishlist";
 import { findValidEnrollmentToken } from "@/modules/identity/public";
 import { getProjectImage, getProductImage, uploadImage } from "@/application/media";
+import {
+  addRequirement,
+  archiveRequirement,
+  changeRequirement,
+  getResearchDetail,
+  moveRequirement,
+  setQualification,
+} from "@/application/research";
 import { runMigrations } from "@/entrypoints/cli/migrate";
 
 let userCounter = 0;
@@ -53,7 +61,7 @@ let userCounter = 0;
 async function resetDatabase(): Promise<void> {
   await db.execute(
     sql.raw(
-      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "media", "platform" CASCADE`,
+      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "media", "research", "platform" CASCADE`,
     ),
   );
   await runMigrations();
@@ -389,5 +397,109 @@ describe("images", () => {
     await expect(
       updateProjectDetails(owner.actor, project.id, { imageAssetId: "missing-image" }),
     ).rejects.toMatchObject({ code: "validation" });
+  });
+});
+
+describe("requirements and qualification", () => {
+  it("keeps human assessment authoritative, flags conflicts and stale assessments, and does not auto-decide", async () => {
+    const owner = await human();
+    const viewer = await human();
+    const stranger = await human();
+    const { project, product } = await projectWithProduct(owner.actor);
+    await grantProjectAccess(owner.actor, project.id, viewer.user.id, "viewer");
+
+    const must = await addRequirement(owner.actor, project.id, {
+      text: "At least 75 inches",
+      expectedValue: ">= 75",
+      moscow: "must",
+    });
+    const should = await addRequirement(owner.actor, project.id, {
+      text: "Good HDR",
+      moscow: "should",
+    });
+
+    await expect(
+      addRequirement(viewer.actor, project.id, { text: "No", moscow: "could" }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      addRequirement(stranger.actor, project.id, { text: "No", moscow: "could" }),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    const initial = await getResearchDetail(owner.actor, project.id);
+    expect(initial.requirements.map((item) => item.id)).toEqual([must.id, should.id]);
+    expect(initial.permissions["requirement.write"]).toBe(true);
+
+    await setQualification(owner.actor, must.id, product.id, {
+      status: "partial",
+      note: "Close; check the exact panel",
+    });
+    let detail = await getResearchDetail(owner.actor, project.id);
+    let assessment = detail.requirements
+      .find((item) => item.id === must.id)
+      ?.qualifications.find((item) => item.productId === product.id);
+    expect(assessment?.status).toBe("partial");
+    expect(assessment?.unresolved).toBe(true);
+    expect(assessment?.conflict).toBe(false);
+    expect(assessment?.stale).toBe(false);
+    expect(assessment?.note).toBe("Close; check the exact panel");
+
+    await setQualification(owner.actor, must.id, product.id, { status: "not_met" });
+    detail = await getResearchDetail(owner.actor, project.id);
+    assessment = detail.requirements
+      .find((item) => item.id === must.id)
+      ?.qualifications.find((item) => item.productId === product.id);
+    expect(assessment?.conflict).toBe(true);
+    expect(detail.products.find((item) => item.id === product.id)?.status).toBe("selected");
+    expect(detail.project.workflow).toBe("inbox");
+
+    await expect(
+      setQualification(viewer.actor, must.id, product.id, { status: "met" }),
+    ).rejects.toMatchObject({ code: "forbidden" });
+
+    await changeRequirement(owner.actor, must.id, { moscow: "should" });
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.requirements.find((item) => item.id === must.id)?.revision).toBe(1);
+    expect(
+      detail.requirements
+        .find((item) => item.id === must.id)
+        ?.qualifications.find((item) => item.productId === product.id)?.stale,
+    ).toBe(false);
+
+    await changeRequirement(owner.actor, must.id, { text: "At least 80 inches" });
+    detail = await getResearchDetail(owner.actor, project.id);
+    const staleRequirement = detail.requirements.find((item) => item.id === must.id);
+    expect(staleRequirement?.revision).toBe(2);
+    expect(staleRequirement?.qualifications.find((item) => item.productId === product.id)?.stale).toBe(
+      true,
+    );
+    expect(staleRequirement?.qualifications.length).toBe(1);
+
+    await setQualification(owner.actor, must.id, product.id, {
+      status: "met",
+      note: "80-inch model",
+    });
+    detail = await getResearchDetail(owner.actor, project.id);
+    const refreshed = detail.requirements.find((item) => item.id === must.id);
+    expect(
+      refreshed?.qualifications.find((item) => item.productId === product.id)?.stale,
+    ).toBe(false);
+
+    await addRequirement(owner.actor, project.id, {
+      text: "Second must",
+      moscow: "must",
+    });
+    await moveRequirement(owner.actor, should.id, "up");
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.requirements.map((item) => item.text).slice(0, 2)).toEqual([
+      "Good HDR",
+      "At least 80 inches",
+    ]);
+
+    await archiveRequirement(owner.actor, must.id);
+    detail = await getResearchDetail(owner.actor, project.id);
+    expect(detail.requirements.map((item) => item.id)).not.toContain(must.id);
+    expect((await getActivityFeed(owner.actor)).some((item) => item.event?.eventType === "qualification.updated")).toBe(
+      true,
+    );
   });
 });

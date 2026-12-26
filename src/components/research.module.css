@@ -1,0 +1,102 @@
+.addForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(8rem, 0.5fr) auto;
+  gap: 0.65rem;
+  align-items: end;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.addButton {
+  white-space: nowrap;
+}
+
+.matrixWrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.matrix {
+  width: 100%;
+  min-width: 46rem;
+  border-collapse: collapse;
+}
+
+.matrix th,
+.matrix td {
+  border-bottom: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  padding: 0.55rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+.matrix thead th {
+  background: var(--color-surface-soft);
+  vertical-align: top;
+  min-width: 11rem;
+}
+
+.matrix thead th:first-child,
+.matrix td:first-child {
+  min-width: 19rem;
+}
+
+.groupRow {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.requirementCell {
+  font-weight: 400;
+  min-width: 19rem;
+}
+
+.requirementText {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.expectedValue {
+  color: var(--color-muted);
+  font-size: 0.84rem;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+
+.qualCell {
+  min-width: 11rem;
+}
+
+.flags {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
+}
+
+.noteText {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 760px) {
+  .addForm {
+    grid-template-columns: 1fr;
+  }
+}

@@ -19,7 +19,7 @@ const [{ sql }, { db, closeDb }, { runMigrations }] = await Promise.all([
 try {
   await db.execute(
     sql.raw(
-      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "media", "platform" CASCADE`,
+      `DROP SCHEMA IF EXISTS "identity", "projects", "products", "purchases", "activity", "media", "research", "platform" CASCADE`,
     ),
   );
   await rm("tests/.tmp/uploads", { recursive: true, force: true });

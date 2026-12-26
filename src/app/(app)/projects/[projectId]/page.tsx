@@ -115,6 +115,9 @@ export default async function ProjectPage({
           </div>
         </div>
         <div className={styles.actions}>
+          <Link href={`/projects/${project.id}/research`} className={`${ui.button} ${ui.buttonSecondary}`}>
+            Research
+          </Link>
           <ProjectHeaderActions
             project={editValues}
             permissions={{

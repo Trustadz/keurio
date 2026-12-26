@@ -3,6 +3,7 @@ import { APP_ROLES, PROJECT_ROLES } from "@/modules/identity/public";
 import { PRODUCT_STATUSES } from "@/modules/products/public";
 import { PROJECT_WORKFLOWS } from "@/modules/projects/public";
 import { WISHLIST_PREFERENCES } from "@/modules/purchases/public";
+import { MOSCOW_VALUES, QUALIFICATION_STATUSES } from "@/modules/research/public";
 
 const optionalText = z.string().nullable().optional();
 const optionalMoney = z.string().nullable().optional();
@@ -75,6 +76,30 @@ export const productCreateSchema = z.object({
   imageAssetId: optionalText,
   targetAmount: optionalMoney,
   targetCurrency: optionalMoney,
+});
+
+export const requirementCreateSchema = z.object({
+  text: z.string().min(1),
+  expectedValue: optionalText,
+  moscow: z.enum(MOSCOW_VALUES),
+  reason: optionalText,
+});
+
+export const requirementUpdateSchema = z.object({
+  text: z.string().optional(),
+  expectedValue: optionalText,
+  moscow: z.enum(MOSCOW_VALUES).optional(),
+  reason: optionalText,
+});
+
+export const requirementMoveSchema = z.object({
+  direction: z.enum(["up", "down"]),
+});
+
+export const qualificationSetSchema = z.object({
+  status: z.enum(QUALIFICATION_STATUSES).nullable(),
+  note: optionalText,
+  reason: optionalText,
 });
 
 export const productUpdateSchema = z.object({

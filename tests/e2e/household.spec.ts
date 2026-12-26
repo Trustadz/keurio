@@ -365,3 +365,49 @@ test("theme switcher and mobile bottom navigation work", async ({ browser }) => 
   await expect(page.getByRole("button", { name: "Edit display name" })).toHaveText(name);
   await admin.context.close();
 });
+
+test("requirements and qualification conflicts work", async ({ browser }) => {
+  const admin = await adminPage(browser);
+  const { page } = admin;
+
+  const projectTitle = unique("Research project");
+  await captureProject(page, projectTitle);
+  await page.getByRole("link", { name: projectTitle }).first().click();
+  await page.waitForURL("**/projects/*");
+
+  const productName = unique("Research product");
+  await page.getByRole("button", { name: "Add product" }).click();
+  const productDialog = page.locator("dialog[open]");
+  await productDialog.getByLabel("Name").fill(productName);
+  await productDialog.getByRole("button", { name: "Add product" }).click();
+  await expect(page.getByRole("link", { name: productName })).toBeVisible();
+
+  await page.getByRole("link", { name: "Research", exact: true }).click();
+  await page.waitForURL("**/research");
+  await expect(page.getByRole("heading", { name: "Research", exact: true })).toBeVisible();
+
+  await page.locator("#requirement-text").fill("At least 75 inches");
+  await page.locator("#requirement-expected").fill(">= 75");
+  await page.getByRole("button", { name: "Add requirement" }).click();
+  await expect(page.getByRole("button", { name: "Edit requirement", exact: true })).toHaveText(
+    "At least 75 inches",
+  );
+
+  await page.getByLabel(`${productName} assessment for At least 75 inches`).selectOption("not_met");
+  await expect(page.getByText("Conflict", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit requirement", exact: true }).click();
+  await page.getByRole("textbox", { name: "requirement", exact: true }).fill("At least 80 inches");
+  await page.getByRole("textbox", { name: "requirement", exact: true }).press("Enter");
+  await expect(page.getByRole("button", { name: "Edit requirement", exact: true })).toHaveText(
+    "At least 80 inches",
+  );
+  await expect(page.getByText("Stale", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: `Edit note for ${productName}` }).click();
+  await page.getByRole("textbox", { name: `note for ${productName}`, exact: true }).fill("Check the panel");
+  await page.getByRole("textbox", { name: `note for ${productName}`, exact: true }).press("Enter");
+  await expect(page.getByText("Check the panel", { exact: true })).toBeVisible();
+
+  await admin.context.close();
+});

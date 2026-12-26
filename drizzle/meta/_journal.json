@@ -57,6 +57,13 @@
       "when": 1798125435387,
       "tag": "0007_product_image",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798125435388,
+      "tag": "0008_research",
+      "breakpoints": true
     }
   ]
 }

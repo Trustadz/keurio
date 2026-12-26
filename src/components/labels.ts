@@ -65,3 +65,23 @@ export const PURCHASE_STATUS_LABELS: Record<PurchaseStatus, string> = {
   corrected: "Corrected",
   voided: "Voided",
 };
+
+export type Moscow = "must" | "should" | "could" | "wont";
+
+export const MOSCOW_LABELS: Record<Moscow, string> = {
+  must: "Must",
+  should: "Should",
+  could: "Could",
+  wont: "Won't",
+};
+
+export const MOSCOW_ORDER: Moscow[] = ["must", "should", "could", "wont"];
+
+export type QualificationStatus = "met" | "partial" | "not_met" | "unknown";
+
+export const QUALIFICATION_STATUS_LABELS: Record<QualificationStatus, string> = {
+  met: "Met",
+  partial: "Partial",
+  not_met: "Not met",
+  unknown: "Unknown",
+};

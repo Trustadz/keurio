@@ -12,9 +12,12 @@ dependency on, Kapo.
 
 ## Status
 
-M0 and M1 of the [roadmap](docs/roadmap.md) are implemented and stop here for
-household feedback. M2 (research/comparison and external agents), M3 (offers and
-price monitoring) and M4 (release hardening) are not implemented.
+M0 and M1 of the [roadmap](docs/roadmap.md) are implemented. M2 is in progress:
+project requirements with MoSCoW and the manual qualification matrix are
+implemented. Product specifications/sources, comparison/equivalence, reviews,
+research proposals/attention, agent identities/tokens, authenticated API and MCP
+remain. M3 (offers and price monitoring) and M4 (release hardening) are not
+implemented.
 
 Implemented in this repository:
 
@@ -36,6 +39,11 @@ Implemented in this repository:
   actor/initiator/time/reason provenance, and an activity feed.
 - Project cover and product image upload with local media storage, plus the
   existing external product image URL fallback.
+- Project requirements grouped by MoSCoW, editable requirement text and expected
+  value, accessible ordering, manual qualification status/notes per product,
+  known Must conflicts, unresolved Must assessments and stale assessments after
+  requirement changes. Qualifications never select, reject or complete a
+  product/project automatically.
 - Archive/restore, search within accessible projects, account settings, admin
   account management and passkey management.
 - Inline click-to-edit for project titles, product names and the account display
@@ -50,9 +58,10 @@ Implemented in this repository:
 
 Not implemented (planned later):
 
-- Requirements, qualifications, specifications, evidence, comparison tables and
-  reviews (M2).
-- External agent credentials, REST bearer API and MCP tools (M2).
+- Product specifications/sources, specification comparison, field equivalence,
+  reviews and research proposals/attention (remaining M2).
+- Agent identities, revocable scoped tokens, the authenticated research API and
+  MCP tools (remaining M2).
 - Retailer offers, extraction rules, monitoring, verification and price charts
   (M3). The [M0 extraction spike](spikes/extraction/README.md) is a disposable
   feasibility test, not monitoring.
